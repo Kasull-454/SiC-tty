@@ -1,0 +1,154 @@
+// Package store keeps SiC-tty's settings and the tabs it had open between
+// runs.
+package store
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+)
+
+// Tab kinds: a shell on the host, or one inside a distrobox.
+const (
+	KindHost = "host"
+	KindBox  = "box"
+)
+
+// TabSpec is what reopens a tab: where its shell runs and the folder it
+// was in.
+type TabSpec struct {
+	Kind string `json:"kind"`
+	Box  string `json:"box,omitempty"` // the distrobox's name, for KindBox
+	Dir  string `json:"dir,omitempty"`
+}
+
+// State is what SiC-tty remembers: the window's layout, the settings, and
+// the tabs open when it quit.
+type State struct {
+	SidebarWidth  float32 `json:"sidebarWidth,omitempty"`
+	SidebarHidden bool    `json:"sidebarHidden,omitempty"`
+
+	Appearance string  `json:"appearance,omitempty"` // "system", "light" or "dark"
+	Theme      string  `json:"theme,omitempty"`      // see the app's themes: "mist", "konsole:Name", "ghostty:Name"…
+	FontFamily string  `json:"fontFamily,omitempty"` // "" is the system's monospaced font
+	FontSize   float64 `json:"fontSize,omitempty"`
+	Cursor     string  `json:"cursor,omitempty"` // "block", "bar" or "underline"
+	NoBlink    bool    `json:"noBlink,omitempty"`
+	Language   string  `json:"language,omitempty"`   // "system", "en" or "it"
+	NoVibrancy bool    `json:"noVibrancy,omitempty"` // keep the window opaque
+	// WindowButtons is the size of the window controls: "s", "m", "l" or
+	// "xl", 80%, 100%, 125% and 150% of their size; "" is "m".
+	WindowButtons string `json:"windowButtons,omitempty"`
+	// CloseBehavior is what the main window's close button does: "quit"
+	// ends SiC-tty, "tray" leaves it running in the notification area.
+	CloseBehavior string `json:"closeBehavior,omitempty"`
+	HideAtLogin   bool   `json:"hideAtLogin,omitempty"`
+
+	// NoRestore opens one shell at launch instead of the tabs of the last
+	// run.
+	NoRestore bool `json:"noRestore,omitempty"`
+	// StopBoxes stops a distrobox when its last tab closes; without it the
+	// container keeps running, as distrobox leaves it.
+	StopBoxes bool      `json:"stopBoxes,omitempty"`
+	Tabs      []TabSpec `json:"tabs,omitempty"`
+	Selected  int       `json:"selected,omitempty"`
+}
+
+func (s *State) fillDefaults() {
+	if s.Appearance == "" {
+		s.Appearance = "system"
+	}
+	if s.Language == "" {
+		s.Language = "system"
+	}
+	if s.FontSize == 0 {
+		s.FontSize = 13
+	}
+	if s.Cursor == "" {
+		s.Cursor = "block"
+	}
+	if s.CloseBehavior == "" {
+		s.CloseBehavior = "quit"
+	}
+	if s.WindowButtons == "" {
+		s.WindowButtons = "m"
+	}
+}
+
+// Dir is the folder SiC-tty keeps its files in: "sic-tty" under the
+// user's configuration directory.
+func Dir() (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "sic-tty"), nil
+}
+
+// Path is the file the state is saved in.
+func Path() (string, error) {
+	dir, err := Dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "state.json"), nil
+}
+
+// Load reads the state, and gives the defaults when the file is not there
+// yet.
+func Load() (State, error) {
+	path, err := Path()
+	if err != nil {
+		var s State
+		s.fillDefaults()
+		return s, err
+	}
+	return loadFrom(path)
+}
+
+func loadFrom(path string) (State, error) {
+	var s State
+	b, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		s.fillDefaults()
+		return s, nil
+	}
+	if err == nil {
+		err = json.Unmarshal(b, &s)
+	}
+	tabs := s.Tabs[:0]
+	for _, t := range s.Tabs {
+		if t.Kind == KindHost || (t.Kind == KindBox && t.Box != "") {
+			tabs = append(tabs, t)
+		}
+	}
+	s.Tabs = tabs
+	s.fillDefaults()
+	return s, err
+}
+
+// Save writes the state, through a temporary file so that a crash never
+// leaves half of it.
+func (s State) Save() error {
+	path, err := Path()
+	if err != nil {
+		return err
+	}
+	return saveTo(path, s)
+}
+
+func saveTo(path string, s State) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	b, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
