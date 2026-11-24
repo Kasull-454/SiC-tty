@@ -42,8 +42,11 @@ Le impostazioni stanno in `~/.config/sic-tty/state.json`.
 
 - "Tieni sopra" usa GTK3: su Wayland nativo KWin non lo applica (serve XWayland o una regola di KWin).
 - La cartella corrente arriva dalla shell (OSC 7): fish la manda da sé; per bash e zsh SiC-tty imposta `VTE_VERSION` così che `vte.sh` di Fedora/Ubuntu la mandi.
-- Le icone dell'app sono ancora quelle di sshgo.
 - SSH non legge `~/.ssh/config` né `~/.ssh/known_hosts`: gli host si aggiungono dalla barra.
+
+## Icona
+
+La gemma "radiant" disegnata per SiC-tty in `../../Chiyuki Look & Feel/icons/sic-tty` (sorgente `assets/icons/icon.svg`).
 
 ## Licenza
 
