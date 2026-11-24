@@ -45,6 +45,7 @@ func main() {
 			Hidden:    hidden,
 			Content:   ui.View(a.view),
 		}))
+		roundCorners(a.win)
 		a.win.SetVibrancy(a.vibrancy())
 		a.win.OnClose(a.windowClosing)
 		a.restoreTabs()

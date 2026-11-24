@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"slices"
 	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
@@ -18,8 +19,10 @@ const (
 	topBar  = 2 * barMid
 	headerH = 2 * (barMid - cardGap)
 	cardGap = 8
-	rowH2   = 46
-	rowH1   = 34
+	// cardRadius rounds the card, and on Linux the window's corners too.
+	cardRadius = 14
+	rowH2      = 46
+	rowH1      = 34
 	// rowInset is where a sidebar row's text starts.
 	rowInset = 10
 )
@@ -128,7 +131,9 @@ func (a *App) sidebar(c *ui.Context, pal *palette, bar ui.TitleBar) {
 		if len(a.tabs) == 0 {
 			ui.Text(c, locales.SidebarNoTabs()).FontSize(12.5).TextColor(pal.textFaint).Padding(4, 10, 8, 10)
 		}
-		for i, t := range a.tabs {
+		// A copy: a tab's close button closes it while the rows are drawn,
+		// and the rows after it must not shift under the loop.
+		for i, t := range slices.Clone(a.tabs) {
 			a.tabRow(c, pal, i, t)
 		}
 		ui.Box(c).Height(12)
@@ -411,7 +416,7 @@ func (a *App) sidebarFooter(c *ui.Context, pal *palette) {
 
 func (a *App) card(c *ui.Context, pal *palette, bar ui.TitleBar, shown float32) {
 	t := a.selectedTab()
-	card := paned(ui.Column(c).Grow(1).MinHeight(0).Radius(14).Background(pal.card), pal).Clip()
+	card := paned(ui.Column(c).Grow(1).MinHeight(0).Radius(cardRadius).Background(pal.card), pal).Clip()
 	card.Children(func() {
 		ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, headerEnd(a.controlScale()), 0, a.chrome.headerPad).DragWindow().Children(func() {
 			if shown < 0.5 {

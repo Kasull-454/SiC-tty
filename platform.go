@@ -22,6 +22,16 @@ var ownControls = runtime.GOOS != "darwin"
 // it when the window should stay opaque.
 func framed(o mygo.WindowOptions) mygo.WindowOptions {
 	o.Vibrancy = mygo.VibrancySidebar
+	if runtime.GOOS == "linux" {
+		// Frameless, as GTK draws a hidden title bar's window only where
+		// the compositor leaves windows undecorated: KWin keeps its own
+		// title bar, buttons and all, over the card's. A frameless window
+		// on Wayland gets GTK's client-side shadow and resizing edges, and
+		// KWin no title bar.
+		o.Frameless = true
+		o.AutoHideMenuBar = true
+		return o
+	}
 	if ownControls {
 		o.TitleBarStyle = mygo.TitleBarHidden
 		o.HideWindowButtons = true

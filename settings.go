@@ -116,6 +116,7 @@ func (a *App) openSettings() {
 		StateKey:  "settings",
 		Content:   ui.View(a.settingsView),
 	}))
+	roundCorners(a.setWin)
 	a.setWin.SetVibrancy(a.vibrancy())
 	a.setWin.OnClosed(func() { a.setWin = nil })
 }
@@ -142,7 +143,7 @@ func (a *App) settingsView(c *ui.Context) {
 			ui.Spacer(c)
 		})
 		ui.Column(c).Grow(1).MinWidth(0).Padding(cardGap, cardGap, cardGap, 0).Children(func() {
-			card := paned(ui.Column(c).Grow(1).MinHeight(0).Radius(14).Background(pal.card), pal).Clip()
+			card := paned(ui.Column(c).Grow(1).MinHeight(0).Radius(cardRadius).Background(pal.card), pal).Clip()
 			card.Children(func() {
 				page := a.currentSettingsPage()
 				ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, headerEnd(a.controlScale()), 0, 24).DragWindow().Children(func() {
