@@ -9,17 +9,20 @@ import (
 	"path/filepath"
 )
 
-// Tab kinds: a shell on the host, or one inside a distrobox.
+// Tab kinds: a shell on the host, one inside a distrobox, or one on a
+// saved host over SSH.
 const (
 	KindHost = "host"
 	KindBox  = "box"
+	KindSSH  = "ssh"
 )
 
 // TabSpec is what reopens a tab: where its shell runs and the folder it
 // was in.
 type TabSpec struct {
 	Kind string `json:"kind"`
-	Box  string `json:"box,omitempty"` // the distrobox's name, for KindBox
+	Box  string `json:"box,omitempty"`  // the distrobox's name, for KindBox
+	Host string `json:"host,omitempty"` // the saved host's id, for KindSSH
 	Dir  string `json:"dir,omitempty"`
 }
 
@@ -53,6 +56,14 @@ type State struct {
 	StopBoxes bool      `json:"stopBoxes,omitempty"`
 	Tabs      []TabSpec `json:"tabs,omitempty"`
 	Selected  int       `json:"selected,omitempty"`
+
+	// Hosts are the machines the sidebar's SSH section lists.
+	Hosts []Host `json:"hosts,omitempty"`
+	// SSHGoImported is set once sshgo's hosts were taken over, for hosts
+	// the user deletes not to come back.
+	SSHGoImported bool `json:"sshgoImported,omitempty"`
+	// SSHClosed folds the sidebar's SSH section.
+	SSHClosed bool `json:"sshClosed,omitempty"`
 }
 
 func (s *State) fillDefaults() {
@@ -70,6 +81,15 @@ func (s *State) fillDefaults() {
 	}
 	if s.CloseBehavior == "" {
 		s.CloseBehavior = "quit"
+	}
+	for i := range s.Hosts {
+		h := &s.Hosts[i]
+		if h.Port == 0 {
+			h.Port = 22
+		}
+		if h.Auth != AuthKey && h.Auth != AuthAgent {
+			h.Auth = AuthPassword
+		}
 	}
 	if s.WindowButtons == "" {
 		s.WindowButtons = "m"
@@ -119,7 +139,7 @@ func loadFrom(path string) (State, error) {
 	}
 	tabs := s.Tabs[:0]
 	for _, t := range s.Tabs {
-		if t.Kind == KindHost || (t.Kind == KindBox && t.Box != "") {
+		if t.Kind == KindHost || (t.Kind == KindBox && t.Box != "") || (t.Kind == KindSSH && s.HostIndex(t.Host) >= 0) {
 			tabs = append(tabs, t)
 		}
 	}

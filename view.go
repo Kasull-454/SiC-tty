@@ -131,6 +131,8 @@ func (a *App) sidebar(c *ui.Context, pal *palette, bar ui.TitleBar) {
 		for i, t := range a.tabs {
 			a.tabRow(c, pal, i, t)
 		}
+		ui.Box(c).Height(12)
+		a.hostSection(c, pal)
 		if distrobox.Available() {
 			ui.Box(c).Height(12)
 			a.boxSection(c, pal)
@@ -163,6 +165,17 @@ func (a *App) newTabMenu(m *ui.Menu) {
 	if m.Item(locales.NewTabHost(a.placeName(&tab{spec: store.TabSpec{Kind: store.KindHost}}))).Shortcut(ui.Cmd|ui.Shift, ui.KeyT).Chosen() {
 		a.openTab(store.TabSpec{Kind: store.KindHost})
 	}
+	if len(a.state.Hosts) > 0 {
+		m.Separator()
+	}
+	for _, h := range a.state.Hosts {
+		if m.Item(locales.NewTabRemote(h.Name)).Chosen() {
+			a.openHost(h.ID)
+		}
+	}
+	if m.Item(locales.ActionAddHost()).Chosen() {
+		a.openEditor("")
+	}
 	if !distrobox.Available() {
 		return
 	}
@@ -183,6 +196,9 @@ func (a *App) newTabMenu(m *ui.Menu) {
 func (a *App) tabRow(c *ui.Context, pal *palette, i int, t *tab) {
 	selected := i == a.sel
 	dir := tabDir(t)
+	if dir == "" && t.spec.Kind == store.KindSSH && t.label == "" {
+		dir = a.sshStatus(t)
+	}
 	h := float32(rowH2)
 	if dir == "" && t.err == "" {
 		h = rowH1
@@ -221,6 +237,9 @@ func (a *App) tabRow(c *ui.Context, pal *palette, i int, t *tab) {
 				ui.Text(c, dir).FontSize(11.5).TextColor(pal.textFaint).SingleLine().Ellipsis("…").MinWidth(0)
 			}
 		})
+		if t.conn == connConnecting {
+			ui.Spinner(c).Size(11, 11).Shrink(0)
+		}
 		if hovered || selected {
 			b := quietIconButton(c, "close-tab-"+itoa(t.id), closeIcon, locales.ActionCloseTab(), pal).Size(24, 24)
 			if b.Clicked() {
@@ -237,6 +256,9 @@ func (a *App) tabRow(c *ui.Context, pal *palette, i int, t *tab) {
 func (a *App) tabGlyph(c *ui.Context, pal *palette, t *tab, size float32) ui.Element {
 	if t.spec.Kind == store.KindBox && t.label == "" {
 		return a.boxGlyph(c, pal, t.spec.Box, size)
+	}
+	if h, ok := a.tabHost(t); ok && t.label == "" {
+		return a.hostGlyph(c, pal, h, size)
 	}
 	ic := ui.Icon(c, terminalIcon).Size(size, size).Shrink(0).TextColor(pal.textMuted)
 	if t.label != "" {
@@ -404,6 +426,13 @@ func (a *App) card(c *ui.Context, pal *palette, bar ui.TitleBar, shown float32) 
 					if t.spec.Kind == store.KindBox && t.label == "" && t.title != "" {
 						ui.Text(c, t.spec.Box).FontSize(12).TextColor(pal.textMuted).SingleLine().Shrink(0)
 					}
+					if h, ok := a.tabHost(t); ok && t.label == "" {
+						sub := h.Address()
+						if t.title != "" {
+							sub = h.Name
+						}
+						ui.Text(c, sub).FontSize(12).TextColor(pal.textMuted).SingleLine().Shrink(0)
+					}
 				})
 			}
 			ui.Spacer(c)
@@ -420,6 +449,10 @@ func (a *App) cardBody(c *ui.Context, pal *palette) {
 	t := a.selectedTab()
 	if t == nil {
 		a.launcher(c, pal)
+		return
+	}
+	if t.spec.Kind == store.KindSSH && t.term == nil && t.label == "" {
+		a.connectView(c, pal, t)
 		return
 	}
 	if t.exited && t.code != 0 || t.term == nil {
@@ -466,6 +499,14 @@ func (a *App) launcher(c *ui.Context, pal *palette) {
 						func() ui.Element { return a.boxGlyph(c, pal, b.Name, 22) },
 						func() { a.openBox(b.Name) })
 				}
+				for _, h := range a.state.Hosts {
+					a.launchTile(c, pal, "launch-ssh-"+h.ID, h.Name, h.Address(),
+						func() ui.Element { return a.hostGlyph(c, pal, h, 22) },
+						func() { a.openHost(h.ID) })
+				}
+				a.launchTile(c, pal, "launch-add-host", locales.ActionAddHost(), locales.LauncherAddHost(),
+					func() ui.Element { return ui.Icon(c, serverIcon).Size(20, 20).TextColor(pal.textMuted) },
+					func() { a.openEditor("") })
 				if distrobox.Available() {
 					a.launchTile(c, pal, "launch-create", locales.ActionCreateBox(), locales.LauncherCreate(),
 						func() ui.Element { return ui.Icon(c, plusIcon).Size(20, 20).TextColor(pal.textMuted) },
@@ -522,4 +563,118 @@ func (a *App) shortcuts(c *ui.Context) {
 			a.selectTab(n)
 		}
 	}
+}
+
+// sshStatus is the line under an SSH tab that has no folder to show:
+// where its connection stands, or the host's address.
+func (a *App) sshStatus(t *tab) string {
+	switch t.conn {
+	case connConnecting:
+		return locales.StatusConnecting()
+	case connFailed:
+		return ""
+	}
+	if h, ok := a.tabHost(t); ok {
+		return h.Address()
+	}
+	return ""
+}
+
+// hostSection lists the saved SSH hosts: a click opens a shell on one in
+// a new tab.
+func (a *App) hostSection(c *ui.Context, pal *palette) {
+	open := !a.state.SSHClosed
+	sectionTitle(c, pal, locales.SidebarHosts(), func() {
+		addButton(c, "add-host", locales.ActionAddHost(), pal, func() { a.openEditor("") })
+		chev := chevronDownIcon
+		if !open {
+			chev = chevronRightIcon
+		}
+		iconButton(c, "fold-hosts", chev, locales.ActionFold(), pal, func() {
+			a.state.SSHClosed = !a.state.SSHClosed
+			a.saveState()
+		})
+	})
+	if !open {
+		return
+	}
+	if len(a.state.Hosts) == 0 {
+		ui.Text(c, locales.SidebarNoHosts()).FontSize(12.5).TextColor(pal.textFaint).Padding(4, 10)
+	}
+	for _, h := range a.state.Hosts {
+		a.hostRow(c, pal, h)
+	}
+}
+
+func (a *App) hostRow(c *ui.Context, pal *palette, h store.Host) {
+	row := ui.Row(c.Key("host-"+h.ID)).Height(rowH2).Padding(0, 10, 0, rowInset).Gap(9).AlignItems(ui.Center).Radius(8).
+		Margin(0, 0, 1, 0).Cursor(ui.CursorPointer).Tooltip(h.Address())
+	bg := ui.Transparent
+	if row.Hovered() {
+		bg = pal.rowHover
+	}
+	row.Background(row.AnimateColor("bg", bg, ui.Animation{Duration: 110 * time.Millisecond}))
+	if row.Clicked() {
+		a.openHost(h.ID)
+	}
+	row.ContextMenu(func(m *ui.Menu) { a.hostMenu(m, h) })
+	open, connected := a.hostTabs(h.ID)
+	row.Children(func() {
+		a.hostGlyph(c, pal, h, 16)
+		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
+			ui.Text(c, h.Name).FontSize(13.5).TextColor(pal.text).SingleLine().Ellipsis("…").MinWidth(0)
+			status := h.Address()
+			if open > 0 {
+				status += " · " + locales.BoxTabs(open)
+			}
+			ui.Text(c, status).FontSize(11.5).TextColor(pal.textFaint).SingleLine().Ellipsis("…").MinWidth(0)
+		})
+		if connected > 0 {
+			ui.Box(c).Size(7, 7).Radius(3.5).Background(okColor(pal)).Shrink(0).Label(locales.StatusConnected())
+		}
+	})
+}
+
+// connectView is the card of an SSH tab with no terminal yet: connecting,
+// waiting to, or failed.
+func (a *App) connectView(c *ui.Context, pal *palette, t *tab) {
+	h, ok := a.tabHost(t)
+	ui.Column(c).Fill().Center().Padding(24).Children(func() {
+		ui.Column(c).Width(360).MaxWidth(360).Gap(12).AlignItems(ui.Center).Children(func() {
+			if ok {
+				a.hostGlyph(c, pal, h, 40)
+				ui.Text(c, h.Name).FontSize(17).FontWeight(650).TextColor(pal.text).SingleLine().Ellipsis("…")
+				ui.Text(c, h.Address()).FontSize(12.5).TextColor(pal.textMuted).SingleLine().Ellipsis("…")
+			}
+			switch t.conn {
+			case connConnecting:
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Margin(6, 0, 0, 0).Children(func() {
+					ui.Spinner(c).Size(13, 13)
+					ui.Text(c, locales.StatusConnecting()).FontSize(13).TextColor(pal.textMuted)
+				})
+				if button(c, "cancel-"+itoa(t.id), locales.ActionCancel(), "", false, pal) {
+					a.dropConn(t)
+					a.repaint()
+				}
+			default:
+				if t.err != "" {
+					ui.Row(c).Gap(8).Padding(10, 12).Radius(8).Background(pal.chip).AlignItems(ui.Start).Margin(6, 0, 0, 0).Children(func() {
+						ui.Icon(c, warningIcon).Size(15, 15).TextColor(pal.attention).Shrink(0)
+						ui.Text(c, t.err).FontSize(12.5).TextColor(pal.text).LineHeight(1.4).Grow(1).MinWidth(0).Selectable()
+					})
+				}
+				ui.Row(c).Gap(8).Margin(6, 0, 0, 0).Children(func() {
+					if ok && button(c, "edit-"+itoa(t.id), locales.ActionEditHost(), "", false, pal) {
+						a.openEditor(h.ID)
+					}
+					if button(c, "close-"+itoa(t.id), locales.ActionCloseTab(), "", false, pal) {
+						a.closeTabID(t.id)
+					}
+					if ok && button(c, "connect-"+itoa(t.id), locales.ActionConnect(), "", true, pal) {
+						a.connectTab(t)
+					}
+				})
+			}
+		})
+	})
 }

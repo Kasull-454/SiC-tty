@@ -30,6 +30,7 @@ type removeBoxState struct {
 func (a *App) dialogs(c *ui.Context, pal *palette) {
 	a.createBoxView(c, pal)
 	a.removeBoxView(c, pal)
+	a.sshDialogs(c, pal)
 }
 
 func (a *App) openCreateBox() {

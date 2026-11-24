@@ -111,11 +111,11 @@ func (msgs Messages) ActionNewTab() string {
 	return Catalog.Format(msgs.locale, "actionNewTab", nil)
 }
 
-// ActionNewTabTip says "New tab: the host or a distrobox"
+// ActionNewTabTip says "New tab: the host, a server or a distrobox"
 // in the language the app shows.
 func ActionNewTabTip() string { return In(i18n.Locale()).ActionNewTabTip() }
 
-// ActionNewTabTip says "New tab: the host or a distrobox"
+// ActionNewTabTip says "New tab: the host, a server or a distrobox"
 // in the language of msgs.
 func (msgs Messages) ActionNewTabTip() string {
 	return Catalog.Format(msgs.locale, "actionNewTabTip", nil)
@@ -1421,4 +1421,748 @@ func OsOther() string { return In(i18n.Locale()).OsOther() }
 // in the language of msgs.
 func (msgs Messages) OsOther() string {
 	return Catalog.Format(msgs.locale, "osOther", nil)
+}
+
+// SidebarHosts says "SSH"
+// in the language the app shows.
+func SidebarHosts() string { return In(i18n.Locale()).SidebarHosts() }
+
+// SidebarHosts says "SSH"
+// in the language of msgs.
+func (msgs Messages) SidebarHosts() string {
+	return Catalog.Format(msgs.locale, "sidebarHosts", nil)
+}
+
+// SidebarNoHosts says "No hosts yet."
+// in the language the app shows.
+func SidebarNoHosts() string { return In(i18n.Locale()).SidebarNoHosts() }
+
+// SidebarNoHosts says "No hosts yet."
+// in the language of msgs.
+func (msgs Messages) SidebarNoHosts() string {
+	return Catalog.Format(msgs.locale, "sidebarNoHosts", nil)
+}
+
+// NewTabRemote says "Shell on {host} (SSH)"
+// in the language the app shows.
+func NewTabRemote(host string) string { return In(i18n.Locale()).NewTabRemote(host) }
+
+// NewTabRemote says "Shell on {host} (SSH)"
+// in the language of msgs.
+func (msgs Messages) NewTabRemote(host string) string {
+	return Catalog.Format(msgs.locale, "newTabRemote", map[string]any{"host": host})
+}
+
+// LauncherAddHost says "A server over SSH"
+// in the language the app shows.
+func LauncherAddHost() string { return In(i18n.Locale()).LauncherAddHost() }
+
+// LauncherAddHost says "A server over SSH"
+// in the language of msgs.
+func (msgs Messages) LauncherAddHost() string {
+	return Catalog.Format(msgs.locale, "launcherAddHost", nil)
+}
+
+// StatusConnecting says "Connecting…"
+// in the language the app shows.
+func StatusConnecting() string { return In(i18n.Locale()).StatusConnecting() }
+
+// StatusConnecting says "Connecting…"
+// in the language of msgs.
+func (msgs Messages) StatusConnecting() string {
+	return Catalog.Format(msgs.locale, "statusConnecting", nil)
+}
+
+// StatusConnected says "Connected"
+// in the language the app shows.
+func StatusConnected() string { return In(i18n.Locale()).StatusConnected() }
+
+// StatusConnected says "Connected"
+// in the language of msgs.
+func (msgs Messages) StatusConnected() string {
+	return Catalog.Format(msgs.locale, "statusConnected", nil)
+}
+
+// ActionAddHost says "Add Host…"
+// in the language the app shows.
+func ActionAddHost() string { return In(i18n.Locale()).ActionAddHost() }
+
+// ActionAddHost says "Add Host…"
+// in the language of msgs.
+func (msgs Messages) ActionAddHost() string {
+	return Catalog.Format(msgs.locale, "actionAddHost", nil)
+}
+
+// ActionBrowse says "Browse…"
+// in the language the app shows.
+func ActionBrowse() string { return In(i18n.Locale()).ActionBrowse() }
+
+// ActionBrowse says "Browse…"
+// in the language of msgs.
+func (msgs Messages) ActionBrowse() string {
+	return Catalog.Format(msgs.locale, "actionBrowse", nil)
+}
+
+// ActionConnect says "Connect"
+// in the language the app shows.
+func ActionConnect() string { return In(i18n.Locale()).ActionConnect() }
+
+// ActionConnect says "Connect"
+// in the language of msgs.
+func (msgs Messages) ActionConnect() string {
+	return Catalog.Format(msgs.locale, "actionConnect", nil)
+}
+
+// ActionCopyAddress says "Copy Address"
+// in the language the app shows.
+func ActionCopyAddress() string { return In(i18n.Locale()).ActionCopyAddress() }
+
+// ActionCopyAddress says "Copy Address"
+// in the language of msgs.
+func (msgs Messages) ActionCopyAddress() string {
+	return Catalog.Format(msgs.locale, "actionCopyAddress", nil)
+}
+
+// ActionDelete says "Delete"
+// in the language the app shows.
+func ActionDelete() string { return In(i18n.Locale()).ActionDelete() }
+
+// ActionDelete says "Delete"
+// in the language of msgs.
+func (msgs Messages) ActionDelete() string {
+	return Catalog.Format(msgs.locale, "actionDelete", nil)
+}
+
+// ActionDeleteHost says "Delete Host…"
+// in the language the app shows.
+func ActionDeleteHost() string { return In(i18n.Locale()).ActionDeleteHost() }
+
+// ActionDeleteHost says "Delete Host…"
+// in the language of msgs.
+func (msgs Messages) ActionDeleteHost() string {
+	return Catalog.Format(msgs.locale, "actionDeleteHost", nil)
+}
+
+// ActionEditHost says "Edit Host…"
+// in the language the app shows.
+func ActionEditHost() string { return In(i18n.Locale()).ActionEditHost() }
+
+// ActionEditHost says "Edit Host…"
+// in the language of msgs.
+func (msgs Messages) ActionEditHost() string {
+	return Catalog.Format(msgs.locale, "actionEditHost", nil)
+}
+
+// ActionSave says "Save"
+// in the language the app shows.
+func ActionSave() string { return In(i18n.Locale()).ActionSave() }
+
+// ActionSave says "Save"
+// in the language of msgs.
+func (msgs Messages) ActionSave() string {
+	return Catalog.Format(msgs.locale, "actionSave", nil)
+}
+
+// ActionSaveAndConnect says "Save & Connect"
+// in the language the app shows.
+func ActionSaveAndConnect() string { return In(i18n.Locale()).ActionSaveAndConnect() }
+
+// ActionSaveAndConnect says "Save & Connect"
+// in the language of msgs.
+func (msgs Messages) ActionSaveAndConnect() string {
+	return Catalog.Format(msgs.locale, "actionSaveAndConnect", nil)
+}
+
+// ActionTrustConnect says "Trust and Connect"
+// in the language the app shows.
+func ActionTrustConnect() string { return In(i18n.Locale()).ActionTrustConnect() }
+
+// ActionTrustConnect says "Trust and Connect"
+// in the language of msgs.
+func (msgs Messages) ActionTrustConnect() string {
+	return Catalog.Format(msgs.locale, "actionTrustConnect", nil)
+}
+
+// ActionUnlock says "Unlock"
+// in the language the app shows.
+func ActionUnlock() string { return In(i18n.Locale()).ActionUnlock() }
+
+// ActionUnlock says "Unlock"
+// in the language of msgs.
+func (msgs Messages) ActionUnlock() string {
+	return Catalog.Format(msgs.locale, "actionUnlock", nil)
+}
+
+// ActionUpdateConnect says "Update and Connect"
+// in the language the app shows.
+func ActionUpdateConnect() string { return In(i18n.Locale()).ActionUpdateConnect() }
+
+// ActionUpdateConnect says "Update and Connect"
+// in the language of msgs.
+func (msgs Messages) ActionUpdateConnect() string {
+	return Catalog.Format(msgs.locale, "actionUpdateConnect", nil)
+}
+
+// AgentHint says "Uses the keys loaded in the running SSH agent."
+// in the language the app shows.
+func AgentHint() string { return In(i18n.Locale()).AgentHint() }
+
+// AgentHint says "Uses the keys loaded in the running SSH agent."
+// in the language of msgs.
+func (msgs Messages) AgentHint() string {
+	return Catalog.Format(msgs.locale, "agentHint", nil)
+}
+
+// AuthAgent says "SSH Agent"
+// in the language the app shows.
+func AuthAgent() string { return In(i18n.Locale()).AuthAgent() }
+
+// AuthAgent says "SSH Agent"
+// in the language of msgs.
+func (msgs Messages) AuthAgent() string {
+	return Catalog.Format(msgs.locale, "authAgent", nil)
+}
+
+// AuthKey says "Private Key"
+// in the language the app shows.
+func AuthKey() string { return In(i18n.Locale()).AuthKey() }
+
+// AuthKey says "Private Key"
+// in the language of msgs.
+func (msgs Messages) AuthKey() string {
+	return Catalog.Format(msgs.locale, "authKey", nil)
+}
+
+// AuthPassword says "Password"
+// in the language the app shows.
+func AuthPassword() string { return In(i18n.Locale()).AuthPassword() }
+
+// AuthPassword says "Password"
+// in the language of msgs.
+func (msgs Messages) AuthPassword() string {
+	return Catalog.Format(msgs.locale, "authPassword", nil)
+}
+
+// ChoosePrivateKey says "Choose a Private Key"
+// in the language the app shows.
+func ChoosePrivateKey() string { return In(i18n.Locale()).ChoosePrivateKey() }
+
+// ChoosePrivateKey says "Choose a Private Key"
+// in the language of msgs.
+func (msgs Messages) ChoosePrivateKey() string {
+	return Catalog.Format(msgs.locale, "choosePrivateKey", nil)
+}
+
+// DeleteHostTitle says "Delete {name}?"
+// in the language the app shows.
+func DeleteHostTitle(name string) string { return In(i18n.Locale()).DeleteHostTitle(name) }
+
+// DeleteHostTitle says "Delete {name}?"
+// in the language of msgs.
+func (msgs Messages) DeleteHostTitle(name string) string {
+	return Catalog.Format(msgs.locale, "deleteHostTitle", map[string]any{"name": name})
+}
+
+// DeleteHostDetail says "SiC-tty forgets the host and any password or passphrase it saved for it."
+// in the language the app shows.
+func DeleteHostDetail() string { return In(i18n.Locale()).DeleteHostDetail() }
+
+// DeleteHostDetail says "SiC-tty forgets the host and any password or passphrase it saved for it."
+// in the language of msgs.
+func (msgs Messages) DeleteHostDetail() string {
+	return Catalog.Format(msgs.locale, "deleteHostDetail", nil)
+}
+
+// DeleteHostOpenTabs says "{count, plural, one {Its open tab closes.} other {Its # open tabs close.}}"
+// in the language the app shows.
+func DeleteHostOpenTabs(count int) string { return In(i18n.Locale()).DeleteHostOpenTabs(count) }
+
+// DeleteHostOpenTabs says "{count, plural, one {Its open tab closes.} other {Its # open tabs close.}}"
+// in the language of msgs.
+func (msgs Messages) DeleteHostOpenTabs(count int) string {
+	return Catalog.Format(msgs.locale, "deleteHostOpenTabs", map[string]any{"count": count})
+}
+
+// EditorAddTitle says "New Host"
+// in the language the app shows.
+func EditorAddTitle() string { return In(i18n.Locale()).EditorAddTitle() }
+
+// EditorAddTitle says "New Host"
+// in the language of msgs.
+func (msgs Messages) EditorAddTitle() string {
+	return Catalog.Format(msgs.locale, "editorAddTitle", nil)
+}
+
+// EditorEditTitle says "Edit Host"
+// in the language the app shows.
+func EditorEditTitle() string { return In(i18n.Locale()).EditorEditTitle() }
+
+// EditorEditTitle says "Edit Host"
+// in the language of msgs.
+func (msgs Messages) EditorEditTitle() string {
+	return Catalog.Format(msgs.locale, "editorEditTitle", nil)
+}
+
+// ErrorAgent says "Could not reach the SSH agent: {error}"
+// in the language the app shows.
+func ErrorAgent(error string) string { return In(i18n.Locale()).ErrorAgent(error) }
+
+// ErrorAgent says "Could not reach the SSH agent: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrorAgent(error string) string {
+	return Catalog.Format(msgs.locale, "errorAgent", map[string]any{"error": error})
+}
+
+// ErrorAgentNoKeys says "The SSH agent has no keys. Add one with ssh-add."
+// in the language the app shows.
+func ErrorAgentNoKeys() string { return In(i18n.Locale()).ErrorAgentNoKeys() }
+
+// ErrorAgentNoKeys says "The SSH agent has no keys. Add one with ssh-add."
+// in the language of msgs.
+func (msgs Messages) ErrorAgentNoKeys() string {
+	return Catalog.Format(msgs.locale, "errorAgentNoKeys", nil)
+}
+
+// ErrorAgentUnavailable says "No SSH agent is running. Start one and load a key with ssh-add."
+// in the language the app shows.
+func ErrorAgentUnavailable() string { return In(i18n.Locale()).ErrorAgentUnavailable() }
+
+// ErrorAgentUnavailable says "No SSH agent is running. Start one and load a key with ssh-add."
+// in the language of msgs.
+func (msgs Messages) ErrorAgentUnavailable() string {
+	return Catalog.Format(msgs.locale, "errorAgentUnavailable", nil)
+}
+
+// ErrorAuth says "Authentication failed. Check the username and password."
+// in the language the app shows.
+func ErrorAuth() string { return In(i18n.Locale()).ErrorAuth() }
+
+// ErrorAuth says "Authentication failed. Check the username and password."
+// in the language of msgs.
+func (msgs Messages) ErrorAuth() string {
+	return Catalog.Format(msgs.locale, "errorAuth", nil)
+}
+
+// ErrorAuthAgent says "Authentication failed. Check the keys loaded in the SSH agent."
+// in the language the app shows.
+func ErrorAuthAgent() string { return In(i18n.Locale()).ErrorAuthAgent() }
+
+// ErrorAuthAgent says "Authentication failed. Check the keys loaded in the SSH agent."
+// in the language of msgs.
+func (msgs Messages) ErrorAuthAgent() string {
+	return Catalog.Format(msgs.locale, "errorAuthAgent", nil)
+}
+
+// ErrorAuthKey says "Authentication failed. Check the username and private key."
+// in the language the app shows.
+func ErrorAuthKey() string { return In(i18n.Locale()).ErrorAuthKey() }
+
+// ErrorAuthKey says "Authentication failed. Check the username and private key."
+// in the language of msgs.
+func (msgs Messages) ErrorAuthKey() string {
+	return Catalog.Format(msgs.locale, "errorAuthKey", nil)
+}
+
+// ErrorDisconnected says "Disconnected"
+// in the language the app shows.
+func ErrorDisconnected() string { return In(i18n.Locale()).ErrorDisconnected() }
+
+// ErrorDisconnected says "Disconnected"
+// in the language of msgs.
+func (msgs Messages) ErrorDisconnected() string {
+	return Catalog.Format(msgs.locale, "errorDisconnected", nil)
+}
+
+// ErrorHostGone says "Host deleted"
+// in the language the app shows.
+func ErrorHostGone() string { return In(i18n.Locale()).ErrorHostGone() }
+
+// ErrorHostGone says "Host deleted"
+// in the language of msgs.
+func (msgs Messages) ErrorHostGone() string {
+	return Catalog.Format(msgs.locale, "errorHostGone", nil)
+}
+
+// ErrorHostKey says "The host key was not trusted."
+// in the language the app shows.
+func ErrorHostKey() string { return In(i18n.Locale()).ErrorHostKey() }
+
+// ErrorHostKey says "The host key was not trusted."
+// in the language of msgs.
+func (msgs Messages) ErrorHostKey() string {
+	return Catalog.Format(msgs.locale, "errorHostKey", nil)
+}
+
+// ErrorHostRequired says "Enter the host's name or address."
+// in the language the app shows.
+func ErrorHostRequired() string { return In(i18n.Locale()).ErrorHostRequired() }
+
+// ErrorHostRequired says "Enter the host's name or address."
+// in the language of msgs.
+func (msgs Messages) ErrorHostRequired() string {
+	return Catalog.Format(msgs.locale, "errorHostRequired", nil)
+}
+
+// ErrorImportSshgo says "Could not read sshgo's hosts: {error}"
+// in the language the app shows.
+func ErrorImportSshgo(error string) string { return In(i18n.Locale()).ErrorImportSshgo(error) }
+
+// ErrorImportSshgo says "Could not read sshgo's hosts: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrorImportSshgo(error string) string {
+	return Catalog.Format(msgs.locale, "errorImportSshgo", map[string]any{"error": error})
+}
+
+// ErrorKeyLoad says "Could not use the private key: {error}"
+// in the language the app shows.
+func ErrorKeyLoad(error string) string { return In(i18n.Locale()).ErrorKeyLoad(error) }
+
+// ErrorKeyLoad says "Could not use the private key: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrorKeyLoad(error string) string {
+	return Catalog.Format(msgs.locale, "errorKeyLoad", map[string]any{"error": error})
+}
+
+// ErrorKeyRequired says "Choose a private key file."
+// in the language the app shows.
+func ErrorKeyRequired() string { return In(i18n.Locale()).ErrorKeyRequired() }
+
+// ErrorKeyRequired says "Choose a private key file."
+// in the language of msgs.
+func (msgs Messages) ErrorKeyRequired() string {
+	return Catalog.Format(msgs.locale, "errorKeyRequired", nil)
+}
+
+// ErrorKeyUnlock says "Could not unlock the private key. Check the passphrase."
+// in the language the app shows.
+func ErrorKeyUnlock() string { return In(i18n.Locale()).ErrorKeyUnlock() }
+
+// ErrorKeyUnlock says "Could not unlock the private key. Check the passphrase."
+// in the language of msgs.
+func (msgs Messages) ErrorKeyUnlock() string {
+	return Catalog.Format(msgs.locale, "errorKeyUnlock", nil)
+}
+
+// ErrorNetwork says "Could not reach {address}: {error}"
+// in the language the app shows.
+func ErrorNetwork(address string, error string) string {
+	return In(i18n.Locale()).ErrorNetwork(address, error)
+}
+
+// ErrorNetwork says "Could not reach {address}: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrorNetwork(address string, error string) string {
+	return Catalog.Format(msgs.locale, "errorNetwork", map[string]any{"address": address, "error": error})
+}
+
+// ErrorPassphraseEmpty says "Enter the passphrase."
+// in the language the app shows.
+func ErrorPassphraseEmpty() string { return In(i18n.Locale()).ErrorPassphraseEmpty() }
+
+// ErrorPassphraseEmpty says "Enter the passphrase."
+// in the language of msgs.
+func (msgs Messages) ErrorPassphraseEmpty() string {
+	return Catalog.Format(msgs.locale, "errorPassphraseEmpty", nil)
+}
+
+// ErrorPasswordEmpty says "Enter the password."
+// in the language the app shows.
+func ErrorPasswordEmpty() string { return In(i18n.Locale()).ErrorPasswordEmpty() }
+
+// ErrorPasswordEmpty says "Enter the password."
+// in the language of msgs.
+func (msgs Messages) ErrorPasswordEmpty() string {
+	return Catalog.Format(msgs.locale, "errorPasswordEmpty", nil)
+}
+
+// ErrorPortInvalid says "The port must be a number from 1 to 65535."
+// in the language the app shows.
+func ErrorPortInvalid() string { return In(i18n.Locale()).ErrorPortInvalid() }
+
+// ErrorPortInvalid says "The port must be a number from 1 to 65535."
+// in the language of msgs.
+func (msgs Messages) ErrorPortInvalid() string {
+	return Catalog.Format(msgs.locale, "errorPortInvalid", nil)
+}
+
+// ErrorUserRequired says "Enter the username."
+// in the language the app shows.
+func ErrorUserRequired() string { return In(i18n.Locale()).ErrorUserRequired() }
+
+// ErrorUserRequired says "Enter the username."
+// in the language of msgs.
+func (msgs Messages) ErrorUserRequired() string {
+	return Catalog.Format(msgs.locale, "errorUserRequired", nil)
+}
+
+// FieldAuth says "Authentication"
+// in the language the app shows.
+func FieldAuth() string { return In(i18n.Locale()).FieldAuth() }
+
+// FieldAuth says "Authentication"
+// in the language of msgs.
+func (msgs Messages) FieldAuth() string {
+	return Catalog.Format(msgs.locale, "fieldAuth", nil)
+}
+
+// FieldHost says "Host"
+// in the language the app shows.
+func FieldHost() string { return In(i18n.Locale()).FieldHost() }
+
+// FieldHost says "Host"
+// in the language of msgs.
+func (msgs Messages) FieldHost() string {
+	return Catalog.Format(msgs.locale, "fieldHost", nil)
+}
+
+// FieldName says "Name"
+// in the language the app shows.
+func FieldName() string { return In(i18n.Locale()).FieldName() }
+
+// FieldName says "Name"
+// in the language of msgs.
+func (msgs Messages) FieldName() string {
+	return Catalog.Format(msgs.locale, "fieldName", nil)
+}
+
+// FieldOS says "System"
+// in the language the app shows.
+func FieldOS() string { return In(i18n.Locale()).FieldOS() }
+
+// FieldOS says "System"
+// in the language of msgs.
+func (msgs Messages) FieldOS() string {
+	return Catalog.Format(msgs.locale, "fieldOS", nil)
+}
+
+// FieldPassphrase says "Passphrase"
+// in the language the app shows.
+func FieldPassphrase() string { return In(i18n.Locale()).FieldPassphrase() }
+
+// FieldPassphrase says "Passphrase"
+// in the language of msgs.
+func (msgs Messages) FieldPassphrase() string {
+	return Catalog.Format(msgs.locale, "fieldPassphrase", nil)
+}
+
+// FieldPassword says "Password"
+// in the language the app shows.
+func FieldPassword() string { return In(i18n.Locale()).FieldPassword() }
+
+// FieldPassword says "Password"
+// in the language of msgs.
+func (msgs Messages) FieldPassword() string {
+	return Catalog.Format(msgs.locale, "fieldPassword", nil)
+}
+
+// FieldPort says "Port"
+// in the language the app shows.
+func FieldPort() string { return In(i18n.Locale()).FieldPort() }
+
+// FieldPort says "Port"
+// in the language of msgs.
+func (msgs Messages) FieldPort() string {
+	return Catalog.Format(msgs.locale, "fieldPort", nil)
+}
+
+// FieldPrivateKey says "Private key"
+// in the language the app shows.
+func FieldPrivateKey() string { return In(i18n.Locale()).FieldPrivateKey() }
+
+// FieldPrivateKey says "Private key"
+// in the language of msgs.
+func (msgs Messages) FieldPrivateKey() string {
+	return Catalog.Format(msgs.locale, "fieldPrivateKey", nil)
+}
+
+// FieldUser says "Username"
+// in the language the app shows.
+func FieldUser() string { return In(i18n.Locale()).FieldUser() }
+
+// FieldUser says "Username"
+// in the language of msgs.
+func (msgs Messages) FieldUser() string {
+	return Catalog.Format(msgs.locale, "fieldUser", nil)
+}
+
+// HostKeyChangedDetail says "The key of {address} is not the one you trusted before. A reinstall can change it; so can someone intercepting the co…"
+// in the language the app shows.
+func HostKeyChangedDetail(address string) string {
+	return In(i18n.Locale()).HostKeyChangedDetail(address)
+}
+
+// HostKeyChangedDetail says "The key of {address} is not the one you trusted before. A reinstall can change it; so can someone intercepting the co…"
+// in the language of msgs.
+func (msgs Messages) HostKeyChangedDetail(address string) string {
+	return Catalog.Format(msgs.locale, "hostKeyChangedDetail", map[string]any{"address": address})
+}
+
+// HostKeyChangedTitle says "Host key has changed"
+// in the language the app shows.
+func HostKeyChangedTitle() string { return In(i18n.Locale()).HostKeyChangedTitle() }
+
+// HostKeyChangedTitle says "Host key has changed"
+// in the language of msgs.
+func (msgs Messages) HostKeyChangedTitle() string {
+	return Catalog.Format(msgs.locale, "hostKeyChangedTitle", nil)
+}
+
+// HostKeyDetail says "This is the first connection to {name}. Make sure the key below is the one you expect."
+// in the language the app shows.
+func HostKeyDetail(name string) string { return In(i18n.Locale()).HostKeyDetail(name) }
+
+// HostKeyDetail says "This is the first connection to {name}. Make sure the key below is the one you expect."
+// in the language of msgs.
+func (msgs Messages) HostKeyDetail(name string) string {
+	return Catalog.Format(msgs.locale, "hostKeyDetail", map[string]any{"name": name})
+}
+
+// HostKeyOldKeys says "Previously trusted: {keys}"
+// in the language the app shows.
+func HostKeyOldKeys(keys string) string { return In(i18n.Locale()).HostKeyOldKeys(keys) }
+
+// HostKeyOldKeys says "Previously trusted: {keys}"
+// in the language of msgs.
+func (msgs Messages) HostKeyOldKeys(keys string) string {
+	return Catalog.Format(msgs.locale, "hostKeyOldKeys", map[string]any{"keys": keys})
+}
+
+// HostKeyTitle says "Trust this host?"
+// in the language the app shows.
+func HostKeyTitle() string { return In(i18n.Locale()).HostKeyTitle() }
+
+// HostKeyTitle says "Trust this host?"
+// in the language of msgs.
+func (msgs Messages) HostKeyTitle() string {
+	return Catalog.Format(msgs.locale, "hostKeyTitle", nil)
+}
+
+// HostKeyTrustHint says "Only trust a key you have checked with the server's owner."
+// in the language the app shows.
+func HostKeyTrustHint() string { return In(i18n.Locale()).HostKeyTrustHint() }
+
+// HostKeyTrustHint says "Only trust a key you have checked with the server's owner."
+// in the language of msgs.
+func (msgs Messages) HostKeyTrustHint() string {
+	return Catalog.Format(msgs.locale, "hostKeyTrustHint", nil)
+}
+
+// KeyPassphraseTitle says "Unlock the key for {name}"
+// in the language the app shows.
+func KeyPassphraseTitle(name string) string { return In(i18n.Locale()).KeyPassphraseTitle(name) }
+
+// KeyPassphraseTitle says "Unlock the key for {name}"
+// in the language of msgs.
+func (msgs Messages) KeyPassphraseTitle(name string) string {
+	return Catalog.Format(msgs.locale, "keyPassphraseTitle", map[string]any{"name": name})
+}
+
+// PassphraseSaveLabel says "Save passphrase in the system credential store"
+// in the language the app shows.
+func PassphraseSaveLabel() string { return In(i18n.Locale()).PassphraseSaveLabel() }
+
+// PassphraseSaveLabel says "Save passphrase in the system credential store"
+// in the language of msgs.
+func (msgs Messages) PassphraseSaveLabel() string {
+	return Catalog.Format(msgs.locale, "passphraseSaveLabel", nil)
+}
+
+// PasswordSaveLabel says "Save password in the system credential store"
+// in the language the app shows.
+func PasswordSaveLabel() string { return In(i18n.Locale()).PasswordSaveLabel() }
+
+// PasswordSaveLabel says "Save password in the system credential store"
+// in the language of msgs.
+func (msgs Messages) PasswordSaveLabel() string {
+	return Catalog.Format(msgs.locale, "passwordSaveLabel", nil)
+}
+
+// PasswordTitle says "Sign in to {name}"
+// in the language the app shows.
+func PasswordTitle(name string) string { return In(i18n.Locale()).PasswordTitle(name) }
+
+// PasswordTitle says "Sign in to {name}"
+// in the language of msgs.
+func (msgs Messages) PasswordTitle(name string) string {
+	return Catalog.Format(msgs.locale, "passwordTitle", map[string]any{"name": name})
+}
+
+// PlaceholderHost says "example.com, user@host or 192.168.1.10"
+// in the language the app shows.
+func PlaceholderHost() string { return In(i18n.Locale()).PlaceholderHost() }
+
+// PlaceholderHost says "example.com, user@host or 192.168.1.10"
+// in the language of msgs.
+func (msgs Messages) PlaceholderHost() string {
+	return Catalog.Format(msgs.locale, "placeholderHost", nil)
+}
+
+// PlaceholderName says "Optional; user@host when empty"
+// in the language the app shows.
+func PlaceholderName() string { return In(i18n.Locale()).PlaceholderName() }
+
+// PlaceholderName says "Optional; user@host when empty"
+// in the language of msgs.
+func (msgs Messages) PlaceholderName() string {
+	return Catalog.Format(msgs.locale, "placeholderName", nil)
+}
+
+// PlaceholderPassphrase says "Optional; asked when needed"
+// in the language the app shows.
+func PlaceholderPassphrase() string { return In(i18n.Locale()).PlaceholderPassphrase() }
+
+// PlaceholderPassphrase says "Optional; asked when needed"
+// in the language of msgs.
+func (msgs Messages) PlaceholderPassphrase() string {
+	return Catalog.Format(msgs.locale, "placeholderPassphrase", nil)
+}
+
+// PlaceholderPasswordSaved says "Saved; type to replace it"
+// in the language the app shows.
+func PlaceholderPasswordSaved() string { return In(i18n.Locale()).PlaceholderPasswordSaved() }
+
+// PlaceholderPasswordSaved says "Saved; type to replace it"
+// in the language of msgs.
+func (msgs Messages) PlaceholderPasswordSaved() string {
+	return Catalog.Format(msgs.locale, "placeholderPasswordSaved", nil)
+}
+
+// PlaceholderUser says "root"
+// in the language the app shows.
+func PlaceholderUser() string { return In(i18n.Locale()).PlaceholderUser() }
+
+// PlaceholderUser says "root"
+// in the language of msgs.
+func (msgs Messages) PlaceholderUser() string {
+	return Catalog.Format(msgs.locale, "placeholderUser", nil)
+}
+
+// SecretSaveFailed says "Could not save in the credential store: {error}"
+// in the language the app shows.
+func SecretSaveFailed(error string) string { return In(i18n.Locale()).SecretSaveFailed(error) }
+
+// SecretSaveFailed says "Could not save in the credential store: {error}"
+// in the language of msgs.
+func (msgs Messages) SecretSaveFailed(error string) string {
+	return Catalog.Format(msgs.locale, "secretSaveFailed", map[string]any{"error": error})
+}
+
+// ToastAddressCopied says "Address copied"
+// in the language the app shows.
+func ToastAddressCopied() string { return In(i18n.Locale()).ToastAddressCopied() }
+
+// ToastAddressCopied says "Address copied"
+// in the language of msgs.
+func (msgs Messages) ToastAddressCopied() string {
+	return Catalog.Format(msgs.locale, "toastAddressCopied", nil)
+}
+
+// ToastImportedSshgo says "{count, plural, one {Took over # host from sshgo} other {Took over # hosts from sshgo}}"
+// in the language the app shows.
+func ToastImportedSshgo(count int) string { return In(i18n.Locale()).ToastImportedSshgo(count) }
+
+// ToastImportedSshgo says "{count, plural, one {Took over # host from sshgo} other {Took over # hosts from sshgo}}"
+// in the language of msgs.
+func (msgs Messages) ToastImportedSshgo(count int) string {
+	return Catalog.Format(msgs.locale, "toastImportedSshgo", map[string]any{"count": count})
 }

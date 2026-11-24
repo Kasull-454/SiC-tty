@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -14,6 +15,8 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"sictty/internal/distrobox"
+	kh "sictty/internal/knownhosts"
+	"sictty/internal/sshx"
 	"sictty/internal/store"
 	"sictty/locales"
 )
@@ -24,8 +27,8 @@ const (
 	maxSidebar     = 440
 )
 
-// tab is a terminal of the window: a shell on the host or in a
-// distrobox, or a command SiC-tty runs for the user (creating or removing
+// tab is a terminal of the window: a shell on the host, in a distrobox
+// or on a saved host over SSH, or a command SiC-tty runs for the user (creating or removing
 // a box).
 type tab struct {
 	id     int
@@ -42,6 +45,13 @@ type tab struct {
 	err     string
 	// afterExit runs once the tab's program ended, on the main thread.
 	afterExit func(code int)
+
+	// An SSH tab's connection: its session, where it stands, and the
+	// attempt on its way, which gen makes stale.
+	ssh     *sshx.Session
+	conn    connState
+	gen     int
+	attempt *connectAttempt
 }
 
 // App is the app's state. It lives on the main thread; goroutines change
@@ -66,6 +76,18 @@ type App struct {
 	create *createBoxState
 	remove *removeBoxState
 
+	// SSH: the trusted host keys, the passwords and passphrases typed in
+	// this run, and the dialogs that ask for them.
+	keys      kh.Store
+	sshPass   map[string]string
+	sshPhrase map[string]string
+	askMu     sync.Mutex
+	editor    *editorState
+	password  *passwordState
+	keyPass   *keyPassState
+	hostKey   *hostKeyState
+	delHost   *deleteHostState
+
 	chrome      chrome
 	sidebarDrag float32
 	toast       string
@@ -86,7 +108,7 @@ type App struct {
 }
 
 func newApp() *App {
-	a := &App{sel: -1, boxStarting: map[string]time.Time{}}
+	a := &App{sel: -1, boxStarting: map[string]time.Time{}, sshPass: map[string]string{}, sshPhrase: map[string]string{}}
 	a.hostname, _ = os.Hostname()
 	if i := strings.IndexByte(a.hostname, '.'); i > 0 {
 		a.hostname = a.hostname[:i]
@@ -105,6 +127,10 @@ func (a *App) load() {
 	s.SidebarWidth = min(max(s.SidebarWidth, minSidebar), maxSidebar)
 	s.Theme = validTheme(s.Theme)
 	a.state = s
+	if dir, err := store.Dir(); err == nil {
+		a.keys = kh.Store{Path: filepath.Join(dir, "known_hosts")}
+	}
+	a.importSSHGo()
 	setLooks(a.state.Theme)
 	a.applied = valuesOf(a.state)
 }
@@ -202,6 +228,12 @@ func (a *App) runInTab(label string, command []string, afterExit func(code int))
 func (a *App) addTab(spec store.TabSpec, label string, command []string) *tab {
 	a.nextID++
 	t := &tab{id: a.nextID, spec: spec, label: label, command: command}
+	if spec.Kind == store.KindSSH && command == nil {
+		// An SSH tab connects once it is selected: the tabs a run reopens
+		// do not all sign in, nor ask for passwords, at once.
+		a.tabs = append(a.tabs, t)
+		return t
+	}
 	if err := a.startTerm(t); err != nil {
 		t.exited = true
 		t.err = locales.ErrorTerminal(err.Error())
@@ -295,8 +327,15 @@ func (a *App) tabExited(t *tab, code int) {
 	a.repaint()
 }
 
-// restartTab starts a tab's shell again, in the folder it was in.
+// restartTab starts a tab's shell again, in the folder it was in, or
+// connects an SSH tab again.
 func (a *App) restartTab(t *tab) {
+	if t.spec.Kind == store.KindSSH && t.label == "" {
+		a.dropConn(t)
+		a.focusWanted = t.id
+		a.connectTab(t)
+		return
+	}
 	if t.term != nil {
 		if d := t.term.Dir(); d != "" {
 			t.spec.Dir = d
@@ -332,7 +371,11 @@ func (a *App) selectTab(i int) {
 		return
 	}
 	a.sel = i
-	a.focusWanted = a.tabs[i].id
+	t := a.tabs[i]
+	a.focusWanted = t.id
+	if t.spec.Kind == store.KindSSH && t.conn == connIdle && !t.exited && t.term == nil {
+		a.connectTab(t)
+	}
 	a.updateTitle()
 	a.saveState()
 	a.repaint()
@@ -352,9 +395,12 @@ func (a *App) closeTabID(id int) {
 		return
 	}
 	t := a.tabs[i]
-	if t.term != nil {
-		t.term.Close()
-		t.term = nil
+	a.dropConn(t)
+	if p := a.password; p != nil && p.tab == t.id {
+		a.password = nil
+	}
+	if p := a.keyPass; p != nil && p.tab == t.id {
+		a.keyPass = nil
 	}
 	a.tabs = append(a.tabs[:i], a.tabs[i+1:]...)
 	switch {
@@ -392,10 +438,7 @@ func (a *App) moveTab(i, d int) {
 
 func (a *App) closeAll() {
 	for _, t := range a.tabs {
-		if t.term != nil {
-			t.term.Close()
-			t.term = nil
-		}
+		a.dropConn(t)
 	}
 }
 
@@ -415,6 +458,12 @@ func (a *App) placeName(t *tab) string {
 	if t.spec.Kind == store.KindBox {
 		return t.spec.Box
 	}
+	if t.spec.Kind == store.KindSSH {
+		if h, ok := a.state.Host(t.spec.Host); ok {
+			return h.Name
+		}
+		return locales.ErrorHostGone()
+	}
 	if a.hostname != "" {
 		return a.hostname
 	}
@@ -422,9 +471,13 @@ func (a *App) placeName(t *tab) string {
 }
 
 // tabDir is the folder a tab's shell is in, with the home folder as ~.
+// For an SSH tab it is the remote folder, when the shell tells it.
 func tabDir(t *tab) string {
 	if t.term == nil {
 		return ""
+	}
+	if t.spec.Kind == store.KindSSH {
+		return t.term.Dir()
 	}
 	return homeShort(t.term.Dir())
 }
@@ -549,7 +602,7 @@ func (a *App) boxTabs(name string) int {
 // openBox opens a shell in a box, in the folder of the selected tab.
 func (a *App) openBox(name string) {
 	spec := store.TabSpec{Kind: store.KindBox, Box: name}
-	if t := a.selectedTab(); t != nil && t.term != nil {
+	if t := a.selectedTab(); t != nil && t.term != nil && t.spec.Kind != store.KindSSH {
 		spec.Dir = t.term.Dir()
 	}
 	a.openTab(spec)
@@ -626,5 +679,15 @@ func (a *App) themeSource() mygo.ThemeSource {
 }
 
 func (a *App) anyDialogOpen() bool {
-	return (a.create != nil && a.create.open) || (a.remove != nil && a.remove.open)
+	return (a.create != nil && a.create.open) || (a.remove != nil && a.remove.open) ||
+		(a.editor != nil && a.editor.open) || (a.password != nil && a.password.open) ||
+		(a.keyPass != nil && a.keyPass.open) || (a.hostKey != nil && a.hostKey.open) ||
+		(a.delHost != nil && a.delHost.open)
+}
+
+func (a *App) tabByID(id int) *tab {
+	if i := a.tabIndex(id); i >= 0 {
+		return a.tabs[i]
+	}
+	return nil
 }
