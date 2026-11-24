@@ -27,41 +27,11 @@ const (
 	rowInset = 10
 )
 
-// chrome is where the sidebar's animation puts things, in whole pixels.
-type chrome struct {
-	shown     float32
-	sideW     float32
-	mainPad   float32
-	headerPad float32
-}
+// sidebarInset is how far the sidebar, over the terminal, keeps from the
+// window's edges.
+const sidebarInset = 6
 
-// buttonsLeft places the sidebar's buttons that the header holds while
-// the sidebar hides, in the header's coordinates.
-func (ch chrome) buttonsLeft(bar ui.TitleBar) float32 {
-	return lead(bar) - (ch.sideW + ch.mainPad)
-}
-
-// lead is where the sidebar's buttons start in the window.
-func lead(bar ui.TitleBar) float32 {
-	if ownControls {
-		return bar.Left + 2*cardGap
-	}
-	return bar.Left + cardGap
-}
-
-var sidebarMotion = ui.Animation{Duration: 260 * time.Millisecond, Ease: ui.CubicBezier(0.25, 1, 0.5, 1)}
-
-func chromeFor(progress, width float32, bar ui.TitleBar) chrome {
-	round := func(v float32) float32 { return float32(math.Round(float64(v))) }
-	w := round(width * min(max(progress, 0), 1))
-	s := w / width
-	pad := round(cardGap * (1 - s))
-	// Hidden, the header leaves room for the sidebar's show and new-tab
-	// buttons and the gap before what it heads.
-	hidden, shown := lead(bar)+68, width+16
-	x := round(hidden + (shown-hidden)*s)
-	return chrome{shown: s, sideW: w, mainPad: pad, headerPad: x - w - pad}
-}
+var sidebarMotion = ui.Animation{Duration: 240 * time.Millisecond, Ease: ui.CubicBezier(0.25, 1, 0.5, 1)}
 
 func b2f(b bool) float32 {
 	if b {
@@ -79,26 +49,54 @@ func (a *App) view(c *ui.Context) {
 	}
 	a.shortcuts(c)
 
-	bar := c.TitleBar()
-	row := ui.Row(c).Fill().AlignItems(ui.Stretch)
-	backdrop(c, row)
-	progress := row.AnimateTo("sidebar", b2f(!a.state.SidebarHidden), sidebarMotion)
-	a.chrome = chromeFor(progress, a.sidebarWidth(), bar)
-	shown := a.chrome.shown
-	row.Children(func() {
-		w := a.chrome.sideW
-		side := ui.Row(c).Width(w).Shrink(0).AlignItems(ui.Stretch).ClipX()
-		side.Children(func() {
-			ui.Column(c).Width(a.sidebarWidth()).Shrink(0).Margin(0, 0, 0, w-a.sidebarWidth()).
-				Opacity(0.4 + 0.6*shown).Children(func() { a.sidebar(c, pal, bar) })
-		})
-		main := ui.Column(c).Grow(1).MinWidth(0).Padding(cardGap, cardGap, cardGap, a.chrome.mainPad).DragWindow()
-		main.Children(func() { a.card(c, pal, bar, shown) })
-		if shown > 0.01 {
-			a.resizeHandle(c, w)
+	// The window is the terminal's card; the sidebar slides over it.
+	win := windowBody(c, pal, !a.winSquare)
+	progress := win.AnimateTo("sidebar", b2f(!a.state.SidebarHidden), sidebarMotion)
+	win.Children(func() {
+		a.card(c, pal)
+		if progress > 0.002 {
+			a.sidebarOverlay(c, pal, progress)
 		}
 	})
 	a.dialogs(c, pal)
+}
+
+// windowBody is the element that fills a window with the card's color:
+// rounded as the card where the view draws the window's shape.
+func windowBody(c *ui.Context, pal *palette, rounded bool) ui.Element {
+	win := ui.Column(c).Fill().Background(pal.card)
+	if roundsWindows() && rounded {
+		c.Root().Background(ui.Transparent)
+		win.Radius(cardRadius).Clip()
+	} else {
+		c.Root().Background(pal.card)
+	}
+	return win
+}
+
+// sidebarOverlay is the sidebar over the terminal, slid in by progress, with
+// a veil over the rest that closes it.
+func (a *App) sidebarOverlay(c *ui.Context, pal *palette, progress float32) {
+	w := a.sidebarWidth()
+	veil := ui.Box(c.Key("sidebar-veil")).Absolute().Left(0).Top(0).Right(0).Bottom(0).
+		Background(pal.overlay).Opacity(0.55 * progress)
+	if veil.Clicked() && !a.state.SidebarHidden {
+		a.hideSidebar()
+	}
+	x := float32(math.Round(float64(sidebarInset - (1-progress)*(w+2*sidebarInset))))
+	panel := ui.Column(c.Key("sidebar-panel")).Absolute().Left(x).Top(sidebarInset).Bottom(sidebarInset).Width(w).
+		Radius(cardRadius - sidebarInset).Clip()
+	panel.LinearGradient(lookFor(c).base)
+	floating(panel, pal)
+	panel.Children(func() { a.sidebar(c, pal) })
+	a.resizeHandle(c, x+w)
+}
+
+// hideSidebar closes the sidebar, if it is open.
+func (a *App) hideSidebar() {
+	if !a.state.SidebarHidden {
+		a.toggleSidebar()
+	}
 }
 
 // resizeHandle is the sidebar's edge, which a drag moves.
@@ -120,8 +118,9 @@ func (a *App) resizeHandle(c *ui.Context, at float32) {
 	}
 }
 
-func (a *App) sidebar(c *ui.Context, pal *palette, bar ui.TitleBar) {
-	ui.Row(c).Height(topBar).Shrink(0).AlignItems(ui.Center).Padding(0, 12, 0, lead(bar)).Gap(2).DragWindow().Children(func() {
+func (a *App) sidebar(c *ui.Context, pal *palette) {
+	// Its buttons sit where the header's are, under them.
+	ui.Row(c).Height(headerH-2*sidebarInset).Shrink(0).AlignItems(ui.Center).Padding(0, 10, 0, headerLead-sidebarInset).Gap(2).Children(func() {
 		plainIconButton(c, "hide-sidebar", sidebarIcon, locales.ToggleHideSidebar(), pal, a.toggleSidebar)
 		ui.Spacer(c)
 		a.newTabButton(c, pal, "sidebar-new-tab")
@@ -225,6 +224,9 @@ func (a *App) tabRow(c *ui.Context, pal *palette, i int, t *tab) {
 	row.Background(row.AnimateColor("bg", bg, ui.Animation{Duration: 110 * time.Millisecond}))
 	if (row.Pressed() || row.Clicked()) && !selected {
 		a.selectTab(i)
+	}
+	if row.Clicked() {
+		a.hideSidebar()
 	}
 	row.ContextMenu(func(m *ui.Menu) { a.tabMenu(m, t) })
 	row.Children(func() {
@@ -351,6 +353,7 @@ func (a *App) boxRow(c *ui.Context, pal *palette, b distrobox.Box) {
 	}
 	row.Background(row.AnimateColor("bg", bg, ui.Animation{Duration: 110 * time.Millisecond}))
 	if row.Clicked() {
+		a.hideSidebar()
 		a.openBox(b.Name)
 	}
 	row.ContextMenu(func(m *ui.Menu) { a.boxMenu(m, b) })
@@ -414,40 +417,36 @@ func (a *App) sidebarFooter(c *ui.Context, pal *palette) {
 	})
 }
 
-func (a *App) card(c *ui.Context, pal *palette, bar ui.TitleBar, shown float32) {
+// headerLead is where the header's buttons start.
+const headerLead = 10
+
+func (a *App) card(c *ui.Context, pal *palette) {
 	t := a.selectedTab()
-	card := paned(ui.Column(c).Grow(1).MinHeight(0).Radius(cardRadius).Background(pal.card), pal).Clip()
-	card.Children(func() {
-		ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, headerEnd(a.controlScale()), 0, a.chrome.headerPad).DragWindow().Children(func() {
-			if shown < 0.5 {
-				ui.Row(c).Absolute().Left(a.chrome.buttonsLeft(bar)).Top(0).Bottom(0).AlignItems(ui.Center).Gap(2).Opacity(1 - 2*shown).Children(func() {
-					plainIconButton(c, "show-sidebar", sidebarIcon, locales.ToggleShowSidebar(), pal, a.toggleSidebar)
-					a.newTabButton(c, pal, "header-new-tab")
-				})
-			}
-			if t != nil {
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Shrink(1).MinWidth(0).Margin(0, 0, 0, 8).Children(func() {
-					ui.Text(c, a.tabName(t)).FontSize(14).FontWeight(600).TextColor(pal.text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
-					if t.spec.Kind == store.KindBox && t.label == "" && t.title != "" {
-						ui.Text(c, t.spec.Box).FontSize(12).TextColor(pal.textMuted).SingleLine().Shrink(0)
+	ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, headerEnd(a.controlScale()), 0, headerLead).Gap(2).DragWindow().Children(func() {
+		plainIconButton(c, "show-sidebar", sidebarIcon, locales.ToggleShowSidebar(), pal, a.toggleSidebar)
+		a.newTabButton(c, pal, "header-new-tab")
+		if t != nil {
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Shrink(1).MinWidth(0).Margin(0, 0, 0, 10).Children(func() {
+				ui.Text(c, a.tabName(t)).FontSize(14).FontWeight(600).TextColor(pal.text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+				if t.spec.Kind == store.KindBox && t.label == "" && t.title != "" {
+					ui.Text(c, t.spec.Box).FontSize(12).TextColor(pal.textMuted).SingleLine().Shrink(0)
+				}
+				if h, ok := a.tabHost(t); ok && t.label == "" {
+					sub := h.Address()
+					if t.title != "" {
+						sub = h.Name
 					}
-					if h, ok := a.tabHost(t); ok && t.label == "" {
-						sub := h.Address()
-						if t.title != "" {
-							sub = h.Name
-						}
-						ui.Text(c, sub).FontSize(12).TextColor(pal.textMuted).SingleLine().Shrink(0)
-					}
-				})
-			}
-			ui.Spacer(c)
-			if t != nil && t.exited && t.label == "" {
-				iconButton(c, "restart", retryIcon, locales.ActionRestart(), pal, func() { a.restartTab(t) })
-			}
-			windowControls(c, pal, a.win, a.controlScale())
-		})
-		ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.cardBody(c, pal) })
+					ui.Text(c, sub).FontSize(12).TextColor(pal.textMuted).SingleLine().Shrink(0)
+				}
+			})
+		}
+		ui.Spacer(c)
+		if t != nil && t.exited && t.label == "" {
+			iconButton(c, "restart", retryIcon, locales.ActionRestart(), pal, func() { a.restartTab(t) })
+		}
+		windowControls(c, pal, a.win, a.controlScale())
 	})
+	ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.cardBody(c, pal) })
 }
 
 func (a *App) cardBody(c *ui.Context, pal *palette) {
@@ -546,6 +545,8 @@ func (a *App) shortcuts(c *ui.Context) {
 		return
 	}
 	switch {
+	case !a.state.SidebarHidden && c.Shortcut(0, ui.KeyEscape):
+		a.hideSidebar()
 	case c.Shortcut(ui.Cmd|ui.Shift, ui.KeyB):
 		a.toggleSidebar()
 	case c.Shortcut(ui.Cmd|ui.Shift, ui.KeyT):
@@ -620,6 +621,7 @@ func (a *App) hostRow(c *ui.Context, pal *palette, h store.Host) {
 	}
 	row.Background(row.AnimateColor("bg", bg, ui.Animation{Duration: 110 * time.Millisecond}))
 	if row.Clicked() {
+		a.hideSidebar()
 		a.openHost(h.ID)
 	}
 	row.ContextMenu(func(m *ui.Menu) { a.hostMenu(m, h) })

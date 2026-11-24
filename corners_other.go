@@ -4,6 +4,9 @@ package main
 
 import "github.com/egoist/mygo"
 
-// roundCorners leaves the corners to the system, which rounds them where
-// the window's options ask it to.
-func roundCorners(*mygo.Window) {}
+// roundsWindows tells that the windows are transparent and the view draws
+// their rounded shape: elsewhere the system rounds them.
+func roundsWindows() bool { return false }
+
+// newWindow makes a window with framed's options.
+func newWindow(o mygo.WindowOptions) *mygo.Window { return mygo.NewWindow(framed(o)) }

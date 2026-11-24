@@ -159,24 +159,6 @@ func abs(v float32) float32 {
 	return v
 }
 
-// backdrop paints the window's wash of color, under the sidebar and
-// between the cards. With the window's material showing, the wash goes
-// over it, translucent, so that the sidebar and the gaps look frosted.
-func backdrop(c *ui.Context, row ui.Element) {
-	l := lookFor(c)
-	base := l.base
-	if c.Vibrancy() {
-		stops := make([]ui.GradientStop, len(base.Stops))
-		for i, stop := range base.Stops {
-			stop.Color = stop.Color.Alpha(0.78)
-			stops[i] = stop
-		}
-		base.Stops = stops
-	}
-	c.Root().LinearGradient(base)
-	row.LinearGradient(l.glow)
-}
-
 // borderless returns the theme with sshgo's look: its palette and accent,
 // one radius for the controls and a drawn menu, and the desktop's
 // interface font.

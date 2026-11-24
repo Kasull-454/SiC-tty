@@ -107,7 +107,7 @@ func (a *App) openSettings() {
 		a.ghosttyPick = strings.TrimPrefix(a.state.Theme, ghosttyPrefix)
 	}
 	forgetExternalThemes()
-	a.setWin = mygo.NewWindow(framed(mygo.WindowOptions{
+	a.setWin = newWindow(mygo.WindowOptions{
 		Title:     locales.SettingsTitle(),
 		Width:     920,
 		Height:    680,
@@ -115,8 +115,9 @@ func (a *App) openSettings() {
 		MinHeight: 540,
 		StateKey:  "settings",
 		Content:   ui.View(a.settingsView),
-	}))
-	roundCorners(a.setWin)
+	})
+	a.setSquare = a.setWin.IsMaximized()
+	trackSquare(a.setWin, &a.setSquare)
 	a.setWin.SetVibrancy(a.vibrancy())
 	a.setWin.OnClosed(func() { a.setWin = nil })
 }
@@ -128,44 +129,52 @@ func (a *App) settingsView(c *ui.Context) {
 		c.Toast(a.toast)
 		a.toast = ""
 	}
-	row := ui.Row(c).Fill().AlignItems(ui.Stretch)
-	backdrop(c, row)
-	row.Children(func() {
-		top := float32(18)
-		if !ownControls {
-			top = topBar
-		}
-		ui.Column(c).Width(212).Shrink(0).Padding(top, 10, 12, 10).Gap(2).DragWindow().Children(func() {
-			ui.Text(c, locales.SettingsTitle()).FontSize(15).FontWeight(650).TextColor(pal.text).Padding(0, 10, 10, 10)
-			for _, p := range settingsPages {
-				a.settingsNav(c, pal, p)
+	shape := ui.Column(c).Fill()
+	if roundsWindows() && !a.setSquare {
+		c.Root().Background(ui.Transparent)
+		shape.Radius(cardRadius).Clip().LinearGradient(lookFor(c).base)
+	} else {
+		c.Root().LinearGradient(lookFor(c).base)
+	}
+	shape.Children(func() {
+		row := ui.Row(c).Fill().AlignItems(ui.Stretch).LinearGradient(lookFor(c).glow)
+		row.Children(func() {
+			top := float32(18)
+			if !ownControls {
+				top = topBar
 			}
-			ui.Spacer(c)
-		})
-		ui.Column(c).Grow(1).MinWidth(0).Padding(cardGap, cardGap, cardGap, 0).Children(func() {
-			card := paned(ui.Column(c).Grow(1).MinHeight(0).Radius(cardRadius).Background(pal.card), pal).Clip()
-			card.Children(func() {
-				page := a.currentSettingsPage()
-				ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, headerEnd(a.controlScale()), 0, 24).DragWindow().Children(func() {
-					ui.Text(c, page.title()).FontSize(15).FontWeight(650).TextColor(pal.text)
-					ui.Spacer(c)
-					windowControls(c, pal, a.setWin, a.controlScale())
-				})
-				ui.Scroll(c.Key("page-"+page.id)).Grow(1).MinHeight(0).Padding(16, 24, 28, 24).
-					TrackScroll(a.ss.scrollOf(page.id)).Children(func() {
-					ui.Column(c).Gap(22).MaxWidth(660).Children(func() {
-						switch page.id {
-						case "general":
-							a.generalPage(c, pal)
-						case "appearance":
-							a.appearancePage(c, pal)
-						case "themes":
-							a.themesPage(c, pal)
-						case "terminal":
-							a.terminalPage(c, pal)
-						case "about":
-							a.aboutPage(c, pal)
-						}
+			ui.Column(c).Width(212).Shrink(0).Padding(top, 10, 12, 10).Gap(2).DragWindow().Children(func() {
+				ui.Text(c, locales.SettingsTitle()).FontSize(15).FontWeight(650).TextColor(pal.text).Padding(0, 10, 10, 10)
+				for _, p := range settingsPages {
+					a.settingsNav(c, pal, p)
+				}
+				ui.Spacer(c)
+			})
+			ui.Column(c).Grow(1).MinWidth(0).Padding(cardGap, cardGap, cardGap, 0).Children(func() {
+				card := paned(ui.Column(c).Grow(1).MinHeight(0).Radius(cardRadius).Background(pal.card), pal).Clip()
+				card.Children(func() {
+					page := a.currentSettingsPage()
+					ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, headerEnd(a.controlScale()), 0, 24).DragWindow().Children(func() {
+						ui.Text(c, page.title()).FontSize(15).FontWeight(650).TextColor(pal.text)
+						ui.Spacer(c)
+						windowControls(c, pal, a.setWin, a.controlScale())
+					})
+					ui.Scroll(c.Key("page-"+page.id)).Grow(1).MinHeight(0).Padding(16, 24, 28, 24).
+						TrackScroll(a.ss.scrollOf(page.id)).Children(func() {
+						ui.Column(c).Gap(22).MaxWidth(660).Children(func() {
+							switch page.id {
+							case "general":
+								a.generalPage(c, pal)
+							case "appearance":
+								a.appearancePage(c, pal)
+							case "themes":
+								a.themesPage(c, pal)
+							case "terminal":
+								a.terminalPage(c, pal)
+							case "about":
+								a.aboutPage(c, pal)
+							}
+						})
 					})
 				})
 			})

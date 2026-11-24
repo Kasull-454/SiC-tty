@@ -88,7 +88,10 @@ type App struct {
 	hostKey   *hostKeyState
 	delHost   *deleteHostState
 
-	chrome      chrome
+	// winSquare and setSquare are set while the main window and the
+	// settings fill the screen or are maximized: their corners are square.
+	winSquare   bool
+	setSquare   bool
 	sidebarDrag float32
 	toast       string
 	menuBar     *mygo.Menu
@@ -126,6 +129,9 @@ func (a *App) load() {
 	}
 	s.SidebarWidth = min(max(s.SidebarWidth, minSidebar), maxSidebar)
 	s.Theme = validTheme(s.Theme)
+	// The sidebar slides over the terminal: it opens on demand, not at
+	// launch.
+	s.SidebarHidden = true
 	a.state = s
 	if dir, err := store.Dir(); err == nil {
 		a.keys = kh.Store{Path: filepath.Join(dir, "known_hosts")}
@@ -690,4 +696,19 @@ func (a *App) tabByID(id int) *tab {
 		return a.tabs[i]
 	}
 	return nil
+}
+
+// trackSquare keeps *square set while a window is maximized or in full
+// screen, when the view draws it with square corners.
+func trackSquare(w *mygo.Window, square *bool) {
+	set := func(v bool) func() {
+		return func() {
+			*square = v
+			w.Invalidate()
+		}
+	}
+	w.OnMaximize(set(true))
+	w.OnEnterFullScreen(set(true))
+	w.OnUnmaximize(func() { *square = w.IsFullScreen(); w.Invalidate() })
+	w.OnLeaveFullScreen(func() { *square = w.IsMaximized(); w.Invalidate() })
 }

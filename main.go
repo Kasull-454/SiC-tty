@@ -35,7 +35,7 @@ func main() {
 	mygo.App.SetLocale(localeTag(a.state.Language))
 	mygo.App.WhenReady(func() {
 		hidden := a.state.HideAtLogin && a.closeToTray() && mygo.App.WasOpenedAtLogin()
-		a.win = mygo.NewWindow(framed(mygo.WindowOptions{
+		a.win = newWindow(mygo.WindowOptions{
 			Title:     "SiC-tty",
 			Width:     1100,
 			Height:    720,
@@ -44,8 +44,9 @@ func main() {
 			StateKey:  "main",
 			Hidden:    hidden,
 			Content:   ui.View(a.view),
-		}))
-		roundCorners(a.win)
+		})
+		a.winSquare = a.win.IsMaximized() || a.win.IsFullScreen()
+		trackSquare(a.win, &a.winSquare)
 		a.win.SetVibrancy(a.vibrancy())
 		a.win.OnClose(a.windowClosing)
 		a.restoreTabs()
