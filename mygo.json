@@ -4,9 +4,21 @@
   "version": "0.1.0",
   "out": "build",
   "icon": "assets/icons/icon.png",
-  "resources": ["assets/os/LICENSE", "assets/os/NOTICE.md"],
+  "resources": [
+    "assets/os/LICENSE",
+    "assets/os/NOTICE.md"
+  ],
   "i18n": {
     "dir": "locales",
     "source": "en"
+  },
+  "linux": {
+    "comment": "Terminal with side tabs and distrobox",
+    "categories": [
+      "System",
+      "TerminalEmulator"
+    ],
+    "webview": false,
+    "command": "sic-tty"
   }
 }

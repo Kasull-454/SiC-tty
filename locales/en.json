@@ -137,5 +137,6 @@
   "menuView": "View",
   "trayOpen": "Open {app}",
   "trayQuit": "Quit {app}",
-  "osOther": "Other"
+  "osOther": "Other",
+  "mygo.appDescription": "Terminal with side tabs and distrobox"
 }

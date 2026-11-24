@@ -137,5 +137,6 @@
   "menuView": "Visualizza",
   "trayOpen": "Apri {app}",
   "trayQuit": "Esci da {app}",
-  "osOther": "Altro"
+  "osOther": "Altro",
+  "mygo.appDescription": "Terminale con schede laterali e distrobox"
 }
