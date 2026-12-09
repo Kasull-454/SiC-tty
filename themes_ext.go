@@ -10,13 +10,28 @@ import (
 	"sictty/internal/konsole"
 )
 
-// Theme ids beyond SiC-tty's own: Konsole's default profile's scheme,
+// Theme ids beyond SiC-tty's own: the followed Konsole profile's scheme,
 // a Konsole scheme by name, and a Ghostty theme by name.
 const (
 	themeKonsoleDefault = "konsole"
 	konsolePrefix       = "konsole:"
 	ghosttyPrefix       = "ghostty:"
 )
+
+// konsoleProfileName is the Konsole profile the settings choose, by file
+// name; "" is Konsole's default profile.
+var konsoleProfileName string
+
+// konsoleProfile is the Konsole profile SiC-tty follows: the one the
+// settings choose, or Konsole's default when that is gone.
+func konsoleProfile() (konsole.Profile, error) {
+	if konsoleProfileName != "" {
+		if p, err := konsole.FindProfile(konsoleProfileName); err == nil {
+			return p, nil
+		}
+	}
+	return konsole.DefaultProfile()
+}
 
 // themeCache keeps the external themes read once, by id: their files do
 // not change while the settings are open, and a frame must not read them.
@@ -54,7 +69,7 @@ func forgetExternalThemes() {
 func loadExternal(id string) *terminal.Theme {
 	switch {
 	case id == themeKonsoleDefault:
-		p, err := konsole.DefaultProfile()
+		p, err := konsoleProfile()
 		if err != nil || p.ColorScheme == "" {
 			// Konsole's own default is Breeze.
 			s, err := konsole.Find(konsole.Dirs(), "Breeze")
@@ -119,7 +134,7 @@ func allKonsoleSchemes() []konsole.Scheme {
 // konsoleDefaultName is the scheme of Konsole's default profile, for the
 // settings to say which one "As in Konsole" follows.
 func konsoleDefaultName() string {
-	p, err := konsole.DefaultProfile()
+	p, err := konsoleProfile()
 	if err != nil || p.ColorScheme == "" {
 		return "Breeze"
 	}

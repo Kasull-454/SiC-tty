@@ -34,7 +34,6 @@ func main() {
 	mygo.Theme.SetSource(a.themeSource())
 	mygo.App.SetLocale(localeTag(a.state.Language))
 	mygo.App.WhenReady(func() {
-		hidden := a.state.HideAtLogin && a.closeToTray() && mygo.App.WasOpenedAtLogin()
 		a.win = newWindow(mygo.WindowOptions{
 			Title:     "SiC-tty",
 			Width:     1100,
@@ -42,7 +41,6 @@ func main() {
 			MinWidth:  560,
 			MinHeight: 380,
 			StateKey:  "main",
-			Hidden:    hidden,
 			Content:   ui.View(a.view),
 		})
 		a.winSquare = a.win.IsMaximized() || a.win.IsFullScreen()
@@ -53,9 +51,6 @@ func main() {
 		a.updateTitle()
 		mygo.App.SetMenu(a.buildMenu())
 		a.applyTray()
-		if hidden && a.tray == nil {
-			a.win.Show()
-		}
 		a.watchBoxes()
 	})
 	// A second launch opens a new tab in the window there is, as

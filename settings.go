@@ -2,6 +2,8 @@ package main
 
 import (
 	_ "embed"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -39,7 +41,6 @@ type settingsPage struct {
 var settingsPages = []settingsPage{
 	{id: "general", title: locales.PageGeneral, icon: gearIcon},
 	{id: "appearance", title: locales.PageAppearance, icon: paintbrushIcon},
-	{id: "themes", title: locales.PageThemes, icon: sunIcon},
 	{id: "terminal", title: locales.PageTerminal, icon: terminalIcon},
 	{id: "about", title: locales.PageAbout, icon: infoIcon},
 }
@@ -74,9 +75,10 @@ type settingsValues struct {
 	noVibrancy        bool
 	windowButtons     string
 	closeBehavior     string
-	hideAtLogin       bool
 	noRestore         bool
 	stopBoxes         bool
+	shell             string
+	konsoleProfile    string
 }
 
 func valuesOf(s store.State) settingsValues {
@@ -84,7 +86,7 @@ func valuesOf(s store.State) settingsValues {
 		appearance: s.Appearance, theme: s.Theme, fontFamily: s.FontFamily,
 		fontSize: s.FontSize, cursor: s.Cursor, noBlink: s.NoBlink, language: s.Language,
 		noVibrancy: s.NoVibrancy, windowButtons: s.WindowButtons, closeBehavior: s.CloseBehavior,
-		hideAtLogin: s.HideAtLogin, noRestore: s.NoRestore, stopBoxes: s.StopBoxes,
+		noRestore: s.NoRestore, stopBoxes: s.StopBoxes, shell: s.Shell, konsoleProfile: s.KonsoleProfile,
 	}
 }
 
@@ -100,7 +102,14 @@ func (a *App) openSettings() {
 		a.setWin.Focus()
 		return
 	}
-	a.openAtLogin = mygo.App.OpenAtLogin()
+	a.colorMode = "theme"
+	if a.state.Theme == themeKonsoleDefault {
+		a.colorMode = "konsole"
+	} else {
+		a.lastTheme = a.state.Theme
+	}
+	a.shellPick, a.profilePick = "", ""
+	a.profiles = konsole.Profiles()
 	a.fontPick = fontLabel(a.state.FontFamily)
 	a.ghosttyPick = ""
 	if strings.HasPrefix(a.state.Theme, ghosttyPrefix) {
@@ -167,8 +176,6 @@ func (a *App) settingsView(c *ui.Context) {
 								a.generalPage(c, pal)
 							case "appearance":
 								a.appearancePage(c, pal)
-							case "themes":
-								a.themesPage(c, pal)
 							case "terminal":
 								a.terminalPage(c, pal)
 							case "about":
@@ -299,21 +306,6 @@ func segmented(c *ui.Context, key string, value *string, ids, labels []string) {
 
 func (a *App) generalPage(c *ui.Context, pal *palette) {
 	settingsGroup(c, pal, locales.GroupStartup(), "", func() {
-		settingRow(c, pal, locales.SetOpenAtLogin(), locales.SetOpenAtLoginDetail(), func() {
-			on := a.openAtLogin
-			if toggle(c.Key("open-at-login"), &on, pal).Changed() {
-				if err := mygo.App.SetOpenAtLogin(on); err != nil {
-					a.toast = err.Error()
-				} else {
-					a.openAtLogin = on
-				}
-			}
-		})
-		if a.openAtLogin && a.closeToTray() {
-			settingRow(c, pal, locales.SetHideAtLogin(), locales.SetHideAtLoginDetail(), func() {
-				toggle(c.Key("hide-at-login"), &a.state.HideAtLogin, pal)
-			})
-		}
 		settingRow(c, pal, locales.SetRestoreTabs(), locales.SetRestoreTabsDetail(), func() {
 			on := !a.state.NoRestore
 			if toggle(c.Key("restore-tabs"), &on, pal).Changed() {
@@ -348,24 +340,6 @@ func (a *App) generalPage(c *ui.Context, pal *palette) {
 
 func (a *App) appearancePage(c *ui.Context, pal *palette) {
 	settingsGroup(c, pal, "", "", func() {
-		fixed := themeAppearance(a.state.Theme)
-		detail := ""
-		if fixed != "" {
-			detail = locales.SetAppearanceFixed()
-		}
-		settingRow(c, pal, locales.SetAppearance(), detail, func() {
-			if fixed != "" {
-				label := locales.SetThemeLight()
-				if fixed == "dark" {
-					label = locales.SetThemeDark()
-				}
-				ui.Text(c, label).FontSize(12.5).TextColor(pal.textMuted)
-				return
-			}
-			segmented(c, "appearance", &a.state.Appearance,
-				[]string{"system", "light", "dark"},
-				[]string{locales.SetThemeSystem(), locales.SetThemeLight(), locales.SetThemeDark()})
-		})
 		settingRow(c, pal, locales.SetLanguage(), "", func() {
 			segmented(c, "language", &a.state.Language,
 				[]string{"system", "it", "en"},
@@ -387,11 +361,49 @@ func (a *App) appearancePage(c *ui.Context, pal *palette) {
 			})
 		}
 	})
+	a.colorsSection(c, pal)
 }
 
-// --- Themes ---
+// --- Colors ---
 
-func (a *App) themesPage(c *ui.Context, pal *palette) {
+// colorsSection chooses the terminal's colors: those of the Konsole
+// profile SiC-tty follows, or a theme from the gallery below.
+func (a *App) colorsSection(c *ui.Context, pal *palette) {
+	// The choice the segmented control made, applied to the theme: back
+	// to "theme" picks the theme chosen before following Konsole.
+	switch {
+	case a.colorMode == "konsole" && a.state.Theme != themeKonsoleDefault:
+		a.lastTheme = a.state.Theme
+		a.state.Theme = themeKonsoleDefault
+	case a.colorMode == "theme" && a.state.Theme == themeKonsoleDefault:
+		a.state.Theme = a.lastTheme
+		if a.state.Theme == "" || a.state.Theme == themeKonsoleDefault {
+			a.state.Theme = themeIDs[0]
+		}
+	}
+	settingsGroup(c, pal, locales.GroupColors(), "", func() {
+		detail := locales.SetColorsThemeDetail()
+		if a.colorMode == "konsole" {
+			profile := "Konsole"
+			if p, err := konsoleProfile(); err == nil {
+				profile = p.Name
+			}
+			detail = locales.SetColorsKonsoleDetail(konsoleDefaultName(), profile)
+		}
+		settingRow(c, pal, locales.SetColors(), detail, func() {
+			segmented(c, "colors", &a.colorMode,
+				[]string{"konsole", "theme"},
+				[]string{locales.ColorsKonsole(), locales.ColorsTheme()})
+		})
+	})
+	if a.colorMode == "theme" {
+		a.themeGallery(c, pal)
+	}
+}
+
+// themeGallery lists the themes to choose from: SiC-tty's, Konsole's
+// schemes and, by name, Ghostty's.
+func (a *App) themeGallery(c *ui.Context, pal *palette) {
 	ui.Column(c).Gap(8).Children(func() {
 		groupTitle(c, pal, locales.ThemesOwn())
 		ui.Row(c).Gap(12).Wrap().Children(func() {
@@ -404,7 +416,6 @@ func (a *App) themesPage(c *ui.Context, pal *palette) {
 	ui.Column(c).Gap(8).Children(func() {
 		groupTitle(c, pal, locales.ThemesKonsole())
 		ui.Row(c).Gap(12).Wrap().Children(func() {
-			a.themeTile(c, pal, themeKonsoleDefault)
 			for _, s := range schemes {
 				a.themeTile(c, pal, konsolePrefix+s.Name)
 			}
@@ -573,6 +584,7 @@ func (a *App) terminalPreview(c *ui.Context, pal *palette) {
 
 func (a *App) terminalPage(c *ui.Context, pal *palette) {
 	a.terminalPreview(c, pal)
+	a.sessionSection(c, pal)
 	settingsGroup(c, pal, "", "", func() {
 		settingRow(c, pal, locales.SetFontFamily(), "", func() {
 			cb := ui.Combobox(c.Key("font-"+a.state.Language), &a.fontPick, a.fontOptions()).
@@ -588,8 +600,8 @@ func (a *App) terminalPage(c *ui.Context, pal *palette) {
 			ui.Text(c, strconv.FormatFloat(a.state.FontSize, 'f', -1, 64)).FontSize(13).FontFeatures("tnum").TextColor(pal.text)
 			ui.Stepper(c, &a.state.FontSize, 8, 36, 0.5).Label(locales.SetFontSize())
 		})
-		if p, err := konsole.DefaultProfile(); err == nil && p.FontFamily != "" {
-			settingRow(c, pal, locales.SetKonsoleFont(), locales.SetKonsoleFontDetail(p.FontFamily, strconv.FormatFloat(p.FontSize, 'f', -1, 64)), func() {
+		if p, err := konsoleProfile(); err == nil && p.FontFamily != "" {
+			settingRow(c, pal, locales.SetKonsoleFont(), locales.SetKonsoleFontDetail(p.FontFamily, strconv.FormatFloat(p.FontSize, 'f', -1, 64), p.Name), func() {
 				if button(c, "konsole-font", locales.ActionUse(), "", false, pal) {
 					a.state.FontFamily = p.FontFamily
 					if p.FontSize > 0 {
@@ -625,6 +637,98 @@ func (a *App) terminalPage(c *ui.Context, pal *palette) {
 				ui.Text(c, s[1]).FontSize(12.5).Font("monospace").TextColor(pal.textMuted)
 			})
 		}
+	})
+}
+
+// shells are the login shells /etc/shells lists, a program once: on
+// systems where /bin is /usr/bin, by their /usr/bin path.
+var shells = sync.OnceValue(func() []string {
+	data, err := os.ReadFile("/etc/shells")
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for line := range strings.Lines(string(data)) {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		dir, err := filepath.EvalSymlinks(filepath.Dir(line))
+		if err != nil {
+			continue
+		}
+		path := filepath.Join(dir, filepath.Base(line))
+		if fi, err := os.Stat(path); err != nil || fi.IsDir() || slices.Contains(out, path) {
+			continue
+		}
+		out = append(out, path)
+	}
+	return out
+})
+
+// userShell is the name of the shell a tab runs by default.
+func userShell() string {
+	if sh := os.Getenv("SHELL"); sh != "" {
+		return filepath.Base(sh)
+	}
+	return "sh"
+}
+
+// sessionSection chooses what a tab runs: the shell, and the Konsole
+// profile whose colors and font SiC-tty follows.
+func (a *App) sessionSection(c *ui.Context, pal *palette) {
+	settingsGroup(c, pal, locales.GroupSession(), "", func() {
+		labels := append([]string{locales.ShellDefault(userShell())}, shells()...)
+		if a.state.Shell != "" && !slices.Contains(labels, a.state.Shell) {
+			labels = append(labels, a.state.Shell)
+		}
+		if !slices.Contains(labels, a.shellPick) {
+			a.shellPick = labels[0]
+			if a.state.Shell != "" {
+				a.shellPick = a.state.Shell
+			}
+		}
+		settingRow(c, pal, locales.SetShell(), locales.SetShellDetail(), func() {
+			if ui.Select(c.Key("shell-"+a.state.Language), &a.shellPick, labels).Width(240).
+				Label(locales.SetShell()).Changed() {
+				a.state.Shell = ""
+				if a.shellPick != labels[0] {
+					a.state.Shell = a.shellPick
+				}
+			}
+		})
+		if len(a.profiles) == 0 {
+			return
+		}
+		def := "Konsole"
+		if name, err := konsole.DefaultProfileName(); err == nil {
+			def = name
+			for _, p := range a.profiles {
+				if p.File == name {
+					def = p.Name
+				}
+			}
+		}
+		labels = []string{locales.ProfileDefault(def)}
+		files := []string{""}
+		for _, p := range a.profiles {
+			labels = append(labels, p.Name)
+			files = append(files, p.File)
+		}
+		if i := slices.Index(labels, a.profilePick); i < 0 || files[i] != a.state.KonsoleProfile {
+			a.profilePick = labels[0]
+			if i := slices.Index(files, a.state.KonsoleProfile); i > 0 {
+				a.profilePick = labels[i]
+			}
+		}
+		settingRow(c, pal, locales.SetProfile(), locales.SetProfileDetail(), func() {
+			if ui.Select(c.Key("profile-"+a.state.Language), &a.profilePick, labels).Width(240).
+				Label(locales.SetProfile()).Changed() {
+				if i := slices.Index(labels, a.profilePick); i >= 0 {
+					a.state.KonsoleProfile = files[i]
+				}
+			}
+		})
 	})
 }
 
@@ -665,7 +769,11 @@ func (a *App) applySettings() {
 	a.applied = now
 	a.saveState()
 
-	if old.theme != now.theme {
+	if old.konsoleProfile != now.konsoleProfile {
+		konsoleProfileName = now.konsoleProfile
+		forgetExternalThemes()
+	}
+	if old.theme != now.theme || (old.konsoleProfile != now.konsoleProfile && now.theme == themeKonsoleDefault) {
 		setLooks(now.theme)
 		light, dark := termThemes()
 		for _, t := range a.tabs {

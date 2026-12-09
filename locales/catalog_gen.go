@@ -681,16 +681,6 @@ func (msgs Messages) PageAppearance() string {
 	return Catalog.Format(msgs.locale, "pageAppearance", nil)
 }
 
-// PageThemes says "Themes"
-// in the language the app shows.
-func PageThemes() string { return In(i18n.Locale()).PageThemes() }
-
-// PageThemes says "Themes"
-// in the language of msgs.
-func (msgs Messages) PageThemes() string {
-	return Catalog.Format(msgs.locale, "pageThemes", nil)
-}
-
 // PageTerminal says "Terminal"
 // in the language the app shows.
 func PageTerminal() string { return In(i18n.Locale()).PageTerminal() }
@@ -759,46 +749,6 @@ func GroupShortcuts() string { return In(i18n.Locale()).GroupShortcuts() }
 // in the language of msgs.
 func (msgs Messages) GroupShortcuts() string {
 	return Catalog.Format(msgs.locale, "groupShortcuts", nil)
-}
-
-// SetOpenAtLogin says "Open at Login"
-// in the language the app shows.
-func SetOpenAtLogin() string { return In(i18n.Locale()).SetOpenAtLogin() }
-
-// SetOpenAtLogin says "Open at Login"
-// in the language of msgs.
-func (msgs Messages) SetOpenAtLogin() string {
-	return Catalog.Format(msgs.locale, "setOpenAtLogin", nil)
-}
-
-// SetOpenAtLoginDetail says "Start SiC-tty when you sign in."
-// in the language the app shows.
-func SetOpenAtLoginDetail() string { return In(i18n.Locale()).SetOpenAtLoginDetail() }
-
-// SetOpenAtLoginDetail says "Start SiC-tty when you sign in."
-// in the language of msgs.
-func (msgs Messages) SetOpenAtLoginDetail() string {
-	return Catalog.Format(msgs.locale, "setOpenAtLoginDetail", nil)
-}
-
-// SetHideAtLogin says "Start in the Tray"
-// in the language the app shows.
-func SetHideAtLogin() string { return In(i18n.Locale()).SetHideAtLogin() }
-
-// SetHideAtLogin says "Start in the Tray"
-// in the language of msgs.
-func (msgs Messages) SetHideAtLogin() string {
-	return Catalog.Format(msgs.locale, "setHideAtLogin", nil)
-}
-
-// SetHideAtLoginDetail says "At login, keep the window hidden until the tray icon opens it."
-// in the language the app shows.
-func SetHideAtLoginDetail() string { return In(i18n.Locale()).SetHideAtLoginDetail() }
-
-// SetHideAtLoginDetail says "At login, keep the window hidden until the tray icon opens it."
-// in the language of msgs.
-func (msgs Messages) SetHideAtLoginDetail() string {
-	return Catalog.Format(msgs.locale, "setHideAtLoginDetail", nil)
 }
 
 // SetRestoreTabs says "Reopen Tabs"
@@ -889,56 +839,6 @@ func SetSettingsFolder() string { return In(i18n.Locale()).SetSettingsFolder() }
 // in the language of msgs.
 func (msgs Messages) SetSettingsFolder() string {
 	return Catalog.Format(msgs.locale, "setSettingsFolder", nil)
-}
-
-// SetAppearance says "Appearance"
-// in the language the app shows.
-func SetAppearance() string { return In(i18n.Locale()).SetAppearance() }
-
-// SetAppearance says "Appearance"
-// in the language of msgs.
-func (msgs Messages) SetAppearance() string {
-	return Catalog.Format(msgs.locale, "setAppearance", nil)
-}
-
-// SetAppearanceFixed says "The Konsole or Ghostty theme in use sets it."
-// in the language the app shows.
-func SetAppearanceFixed() string { return In(i18n.Locale()).SetAppearanceFixed() }
-
-// SetAppearanceFixed says "The Konsole or Ghostty theme in use sets it."
-// in the language of msgs.
-func (msgs Messages) SetAppearanceFixed() string {
-	return Catalog.Format(msgs.locale, "setAppearanceFixed", nil)
-}
-
-// SetThemeSystem says "System"
-// in the language the app shows.
-func SetThemeSystem() string { return In(i18n.Locale()).SetThemeSystem() }
-
-// SetThemeSystem says "System"
-// in the language of msgs.
-func (msgs Messages) SetThemeSystem() string {
-	return Catalog.Format(msgs.locale, "setThemeSystem", nil)
-}
-
-// SetThemeLight says "Light"
-// in the language the app shows.
-func SetThemeLight() string { return In(i18n.Locale()).SetThemeLight() }
-
-// SetThemeLight says "Light"
-// in the language of msgs.
-func (msgs Messages) SetThemeLight() string {
-	return Catalog.Format(msgs.locale, "setThemeLight", nil)
-}
-
-// SetThemeDark says "Dark"
-// in the language the app shows.
-func SetThemeDark() string { return In(i18n.Locale()).SetThemeDark() }
-
-// SetThemeDark says "Dark"
-// in the language of msgs.
-func (msgs Messages) SetThemeDark() string {
-	return Catalog.Format(msgs.locale, "setThemeDark", nil)
 }
 
 // SetLanguage says "Language"
@@ -1171,16 +1071,16 @@ func (msgs Messages) SetKonsoleFont() string {
 	return Catalog.Format(msgs.locale, "setKonsoleFont", nil)
 }
 
-// SetKonsoleFontDetail says "{font}, {size} px, from Konsole's default profile."
+// SetKonsoleFontDetail says "{font}, {size} px, from the {profile} profile."
 // in the language the app shows.
-func SetKonsoleFontDetail(font string, size string) string {
-	return In(i18n.Locale()).SetKonsoleFontDetail(font, size)
+func SetKonsoleFontDetail(font string, size string, profile string) string {
+	return In(i18n.Locale()).SetKonsoleFontDetail(font, size, profile)
 }
 
-// SetKonsoleFontDetail says "{font}, {size} px, from Konsole's default profile."
+// SetKonsoleFontDetail says "{font}, {size} px, from the {profile} profile."
 // in the language of msgs.
-func (msgs Messages) SetKonsoleFontDetail(font string, size string) string {
-	return Catalog.Format(msgs.locale, "setKonsoleFontDetail", map[string]any{"font": font, "size": size})
+func (msgs Messages) SetKonsoleFontDetail(font string, size string, profile string) string {
+	return Catalog.Format(msgs.locale, "setKonsoleFontDetail", map[string]any{"font": font, "size": size, "profile": profile})
 }
 
 // SetCursor says "Cursor"
@@ -2165,4 +2065,136 @@ func ToastImportedSshgo(count int) string { return In(i18n.Locale()).ToastImport
 // in the language of msgs.
 func (msgs Messages) ToastImportedSshgo(count int) string {
 	return Catalog.Format(msgs.locale, "toastImportedSshgo", map[string]any{"count": count})
+}
+
+// GroupColors says "Colors"
+// in the language the app shows.
+func GroupColors() string { return In(i18n.Locale()).GroupColors() }
+
+// GroupColors says "Colors"
+// in the language of msgs.
+func (msgs Messages) GroupColors() string {
+	return Catalog.Format(msgs.locale, "groupColors", nil)
+}
+
+// SetColors says "Terminal Colors"
+// in the language the app shows.
+func SetColors() string { return In(i18n.Locale()).SetColors() }
+
+// SetColors says "Terminal Colors"
+// in the language of msgs.
+func (msgs Messages) SetColors() string {
+	return Catalog.Format(msgs.locale, "setColors", nil)
+}
+
+// ColorsKonsole says "Follow Konsole"
+// in the language the app shows.
+func ColorsKonsole() string { return In(i18n.Locale()).ColorsKonsole() }
+
+// ColorsKonsole says "Follow Konsole"
+// in the language of msgs.
+func (msgs Messages) ColorsKonsole() string {
+	return Catalog.Format(msgs.locale, "colorsKonsole", nil)
+}
+
+// ColorsTheme says "Theme"
+// in the language the app shows.
+func ColorsTheme() string { return In(i18n.Locale()).ColorsTheme() }
+
+// ColorsTheme says "Theme"
+// in the language of msgs.
+func (msgs Messages) ColorsTheme() string {
+	return Catalog.Format(msgs.locale, "colorsTheme", nil)
+}
+
+// SetColorsKonsoleDetail says "The {scheme} scheme of the {profile} profile."
+// in the language the app shows.
+func SetColorsKonsoleDetail(scheme string, profile string) string {
+	return In(i18n.Locale()).SetColorsKonsoleDetail(scheme, profile)
+}
+
+// SetColorsKonsoleDetail says "The {scheme} scheme of the {profile} profile."
+// in the language of msgs.
+func (msgs Messages) SetColorsKonsoleDetail(scheme string, profile string) string {
+	return Catalog.Format(msgs.locale, "setColorsKonsoleDetail", map[string]any{"scheme": scheme, "profile": profile})
+}
+
+// SetColorsThemeDetail says "Pick a theme below."
+// in the language the app shows.
+func SetColorsThemeDetail() string { return In(i18n.Locale()).SetColorsThemeDetail() }
+
+// SetColorsThemeDetail says "Pick a theme below."
+// in the language of msgs.
+func (msgs Messages) SetColorsThemeDetail() string {
+	return Catalog.Format(msgs.locale, "setColorsThemeDetail", nil)
+}
+
+// GroupSession says "Session"
+// in the language the app shows.
+func GroupSession() string { return In(i18n.Locale()).GroupSession() }
+
+// GroupSession says "Session"
+// in the language of msgs.
+func (msgs Messages) GroupSession() string {
+	return Catalog.Format(msgs.locale, "groupSession", nil)
+}
+
+// SetShell says "Shell"
+// in the language the app shows.
+func SetShell() string { return In(i18n.Locale()).SetShell() }
+
+// SetShell says "Shell"
+// in the language of msgs.
+func (msgs Messages) SetShell() string {
+	return Catalog.Format(msgs.locale, "setShell", nil)
+}
+
+// SetShellDetail says "For new tabs on this computer."
+// in the language the app shows.
+func SetShellDetail() string { return In(i18n.Locale()).SetShellDetail() }
+
+// SetShellDetail says "For new tabs on this computer."
+// in the language of msgs.
+func (msgs Messages) SetShellDetail() string {
+	return Catalog.Format(msgs.locale, "setShellDetail", nil)
+}
+
+// ShellDefault says "Default ({name})"
+// in the language the app shows.
+func ShellDefault(name string) string { return In(i18n.Locale()).ShellDefault(name) }
+
+// ShellDefault says "Default ({name})"
+// in the language of msgs.
+func (msgs Messages) ShellDefault(name string) string {
+	return Catalog.Format(msgs.locale, "shellDefault", map[string]any{"name": name})
+}
+
+// SetProfile says "Konsole Profile"
+// in the language the app shows.
+func SetProfile() string { return In(i18n.Locale()).SetProfile() }
+
+// SetProfile says "Konsole Profile"
+// in the language of msgs.
+func (msgs Messages) SetProfile() string {
+	return Catalog.Format(msgs.locale, "setProfile", nil)
+}
+
+// SetProfileDetail says "Where the colors come from when following Konsole, and Konsole’s font."
+// in the language the app shows.
+func SetProfileDetail() string { return In(i18n.Locale()).SetProfileDetail() }
+
+// SetProfileDetail says "Where the colors come from when following Konsole, and Konsole’s font."
+// in the language of msgs.
+func (msgs Messages) SetProfileDetail() string {
+	return Catalog.Format(msgs.locale, "setProfileDetail", nil)
+}
+
+// ProfileDefault says "Default ({name})"
+// in the language the app shows.
+func ProfileDefault(name string) string { return In(i18n.Locale()).ProfileDefault(name) }
+
+// ProfileDefault says "Default ({name})"
+// in the language of msgs.
+func (msgs Messages) ProfileDefault(name string) string {
+	return Catalog.Format(msgs.locale, "profileDefault", map[string]any{"name": name})
 }

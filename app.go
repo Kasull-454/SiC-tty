@@ -16,6 +16,7 @@ import (
 
 	"sictty/internal/distrobox"
 	kh "sictty/internal/knownhosts"
+	"sictty/internal/konsole"
 	"sictty/internal/sshx"
 	"sictty/internal/store"
 	"sictty/locales"
@@ -105,7 +106,14 @@ type App struct {
 	applied     settingsValues
 	fontPick    string
 	ghosttyPick string
-	openAtLogin bool
+	// colorMode is the settings' choice of colors, "konsole" or "theme",
+	// and lastTheme the theme a return to "theme" picks again.
+	colorMode string
+	lastTheme string
+	// shellPick and profilePick are the labels the terminal page's
+	// drop-downs show.
+	shellPick, profilePick string
+	profiles               []konsole.Profile
 
 	hostname string
 }
@@ -128,6 +136,7 @@ func (a *App) load() {
 		s.SidebarWidth = defaultSidebar
 	}
 	s.SidebarWidth = min(max(s.SidebarWidth, minSidebar), maxSidebar)
+	konsoleProfileName = s.KonsoleProfile
 	s.Theme = validTheme(s.Theme)
 	// The sidebar slides over the terminal: it opens on demand, not at
 	// launch.
@@ -251,6 +260,11 @@ func (a *App) addTab(spec store.TabSpec, label string, command []string) *tab {
 // startTerm starts the terminal of a tab: its shell or its command.
 func (a *App) startTerm(t *tab) error {
 	cmd := t.command
+	if cmd == nil && t.spec.Kind == store.KindHost && a.state.Shell != "" {
+		if _, err := os.Stat(a.state.Shell); err == nil {
+			cmd = []string{a.state.Shell, "-l"}
+		}
+	}
 	if cmd == nil && t.spec.Kind == store.KindBox {
 		cmd = distrobox.EnterCommand(t.spec.Box)
 		if !a.boxRunning(t.spec.Box) {

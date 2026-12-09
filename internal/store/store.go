@@ -46,7 +46,13 @@ type State struct {
 	// CloseBehavior is what the main window's close button does: "quit"
 	// ends SiC-tty, "tray" leaves it running in the notification area.
 	CloseBehavior string `json:"closeBehavior,omitempty"`
-	HideAtLogin   bool   `json:"hideAtLogin,omitempty"`
+	// Shell is the program a tab on the host runs, as a login shell; ""
+	// is the user's ($SHELL).
+	Shell string `json:"shell,omitempty"`
+	// KonsoleProfile is the Konsole profile, by file name without
+	// .profile, that "Follow Konsole" takes its colors and font from; ""
+	// is Konsole's default profile.
+	KonsoleProfile string `json:"konsoleProfile,omitempty"`
 
 	// NoRestore opens one shell at launch instead of the tabs of the last
 	// run.

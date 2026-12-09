@@ -79,7 +79,18 @@ func headerEnd(scale float32) float32 {
 	if !ownControls {
 		return 10
 	}
-	return max(0, float32(headerH)-float32(math.Round(float64(controlH*scale)))) / 2
+	return max(0, float32(headerH)-controlHeight(scale)) / 2
+}
+
+// controlHeight is the buttons' height at scale: their size rounded to a
+// whole pixel of the header's parity, so that the space above them, and at
+// their right, is a whole pixel too, the same on both sides at every scale.
+func controlHeight(scale float32) float32 {
+	h := int(math.Round(float64(controlH * scale)))
+	if (headerH-h)%2 != 0 {
+		h++
+	}
+	return float32(h)
 }
 
 // controlScales are the sizes the settings offer for the window controls.
@@ -101,7 +112,7 @@ func windowControls(c *ui.Context, pal *palette, w *mygo.Window, scale float32) 
 	}
 	px := func(v float32) float32 { return float32(math.Round(float64(v * scale))) }
 	control := func(key, label string, svg *ui.SVG) ui.Element {
-		b := ui.ButtonBase(c.Key(key)).Size(px(controlW), px(controlH)).Radius(px(controlRadius)).Center().
+		b := ui.ButtonBase(c.Key(key)).Size(px(controlW), controlHeight(scale)).Radius(px(controlRadius)).Center().
 			TextColor(pal.textMuted).Label(label).Cursor(ui.CursorPointer)
 		if b.Pressed() {
 			b.Background(pal.rowHover.Alpha(0.12))
@@ -122,6 +133,9 @@ func windowControls(c *ui.Context, pal *palette, w *mygo.Window, scale float32) 
 			k.TextColor(pal.accent)
 		}
 		if k.Clicked() {
+			// Where GTK cannot keep the window above, KWin does it, and the
+			// window's setting only records it, for the button to show.
+			toggleKeepAbove()
 			w.SetAlwaysOnTop(!above)
 		}
 
@@ -142,7 +156,7 @@ func windowControls(c *ui.Context, pal *palette, w *mygo.Window, scale float32) 
 			}
 		}
 
-		b := ui.ButtonBase(c.Key("close-window")).Size(px(controlW), px(controlH)).Radius(px(controlRadius)).Center().
+		b := ui.ButtonBase(c.Key("close-window")).Size(px(controlW), controlHeight(scale)).Radius(px(controlRadius)).Center().
 			TextColor(pal.textMuted).Label(locales.WindowClose()).Tooltip(locales.WindowClose())
 		if b.Hovered() || b.Pressed() {
 			b.Background(pal.danger).TextColor(ui.RGB(255, 255, 255))

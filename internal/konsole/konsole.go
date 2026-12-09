@@ -1,5 +1,5 @@
 // Package konsole reads KDE Konsole's color schemes (.colorscheme files)
-// and its default profile, so that SiC-tty can show the terminal colors
+// and its profiles, so that SiC-tty can show the terminal colors
 // KDE uses.
 package konsole
 
@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -211,8 +212,9 @@ func parseINI(r io.Reader) (map[string]map[string]string, error) {
 	return out, sc.Err()
 }
 
-// Profile is what SiC-tty takes of Konsole's default profile.
+// Profile is what SiC-tty takes of a Konsole profile.
 type Profile struct {
+	File        string // the file's name, without .profile: what konsolerc refers to
 	Name        string
 	ColorScheme string // a scheme's Name; "" for Konsole's default
 	// FontFamily and FontSize are the profile's font, when it has one.
@@ -221,41 +223,88 @@ type Profile struct {
 	Command    string
 }
 
-// DefaultProfile reads the profile konsolerc names as the default.
-func DefaultProfile() (Profile, error) {
+// DefaultProfileName is the file name, without .profile, of the profile
+// konsolerc names as the default.
+func DefaultProfileName() (string, error) {
 	cfg, err := os.UserConfigDir()
 	if err != nil {
-		return Profile{}, err
+		return "", err
 	}
 	f, err := os.Open(filepath.Join(cfg, "konsolerc"))
 	if err != nil {
-		return Profile{}, err
+		return "", err
 	}
 	rc, err := parseINI(f)
 	f.Close()
 	if err != nil {
+		return "", err
+	}
+	name := strings.TrimSuffix(rc["Desktop Entry"]["DefaultProfile"], ".profile")
+	if name == "" {
+		return "", errors.New("konsole: no default profile")
+	}
+	return name, nil
+}
+
+// DefaultProfile reads the profile konsolerc names as the default.
+func DefaultProfile() (Profile, error) {
+	name, err := DefaultProfileName()
+	if err != nil {
 		return Profile{}, err
 	}
-	name := rc["Desktop Entry"]["DefaultProfile"]
-	if name == "" {
-		return Profile{}, errors.New("konsole: no default profile")
-	}
+	return FindProfile(name)
+}
+
+// FindProfile reads a profile by its file name, without .profile, from the
+// first of Dirs that has it.
+func FindProfile(name string) (Profile, error) {
 	for _, dir := range Dirs() {
-		f, err := os.Open(filepath.Join(dir, name))
-		if err != nil {
+		p, err := readProfile(filepath.Join(dir, name+".profile"))
+		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
-		p, err := parseProfile(f)
-		f.Close()
-		if err != nil {
-			return Profile{}, err
-		}
-		if p.Name == "" {
-			p.Name = strings.TrimSuffix(name, ".profile")
-		}
-		return p, nil
+		return p, err
 	}
 	return Profile{}, fmt.Errorf("konsole: profile %q not found", name)
+}
+
+// Profiles are the profiles in Dirs, a name once, sorted by the name
+// Konsole shows.
+func Profiles() []Profile {
+	var out []Profile
+	seen := map[string]bool{}
+	for _, dir := range Dirs() {
+		files, _ := filepath.Glob(filepath.Join(dir, "*.profile"))
+		for _, path := range files {
+			name := strings.TrimSuffix(filepath.Base(path), ".profile")
+			if seen[name] {
+				continue
+			}
+			seen[name] = true
+			if p, err := readProfile(path); err == nil {
+				out = append(out, p)
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b Profile) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
+	return out
+}
+
+func readProfile(path string) (Profile, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return Profile{}, err
+	}
+	defer f.Close()
+	p, err := parseProfile(f)
+	if err != nil {
+		return Profile{}, err
+	}
+	p.File = strings.TrimSuffix(filepath.Base(path), ".profile")
+	if p.Name == "" {
+		p.Name = p.File
+	}
+	return p, nil
 }
 
 func parseProfile(r io.Reader) (Profile, error) {

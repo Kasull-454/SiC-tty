@@ -1,5 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
+    <!-- accento Chiyuki per il simbolo -->
+    <linearGradient id="accent" gradientUnits="userSpaceOnUse" x1="170" y1="170" x2="854" y2="854">
+      <stop offset="0" stop-color="#ebb5ed"/>
+      <stop offset="1" stop-color="#b15d96"/>
+    </linearGradient>
+    
     <linearGradient id="nordrose" x1="0.1" y1="0" x2="0.9" y2="1">
       <stop offset="0" stop-color="#eceff4"/>
       <stop offset="0.4" stop-color="#c8d3ea"/>
@@ -64,21 +70,21 @@
   <defs>
     <path id="pGt" d="M354 433 L474 513 L354 593"/>
     <path id="pUs" d="M530 593 L670 593"/>
-    <filter id="inset" filterUnits="userSpaceOnUse" x="250" y="330" width="520" height="360">
+    <filter id="inset" filterUnits="userSpaceOnUse" x="150" y="250" width="724" height="524">
       <feOffset in="SourceAlpha" dx="5" dy="9" result="off"/>
       <feGaussianBlur in="off" stdDeviation="4" result="blur"/>
       <feComposite in="SourceAlpha" in2="blur" operator="out" result="rim"/>
-      <feFlood flood-color="#13161d" flood-opacity="0.9"/>
+      <feFlood flood-color="#48204e" flood-opacity="0.9"/>
       <feComposite in2="rim" operator="in" result="shadow"/>
       <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shadow"/></feMerge>
     </filter>
   </defs>
   <!-- bordo inferiore illuminato -->
-  <g fill="none" stroke="#ffffff" stroke-opacity="0.75" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" transform="translate(3 5)">
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.75" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" transform="translate(3 5) translate(512 513) scale(1.5) translate(-512 -513)">
     <use href="#pGt"/><use href="#pUs"/>
   </g>
   <!-- solco -->
-  <g filter="url(#inset)" fill="none" stroke="#434c5e" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(512 513) scale(1.5) translate(-512 -513)"><g filter="url(#inset)" fill="none" stroke="url(#accent)" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
     <use href="#pGt"/><use href="#pUs"/>
-  </g>
+  </g></g>
 </svg>
