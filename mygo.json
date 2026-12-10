@@ -1,7 +1,7 @@
 {
   "name": "SiC-tty",
   "identifier": "dev.moissanite.sictty",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "out": "build",
   "icon": "assets/icons/icon.png",
   "resources": [

@@ -17,6 +17,7 @@ Nasce da [sshgo](https://github.com/rzh0504/sshgo) (MIT), da cui riprende aspett
 - **Colori** (Impostazioni → Aspetto): "Segui Konsole" prende lo schema del profilo di Konsole scelto; "Tema" apre la galleria con gli 8 temi di sshgo, tutti gli schemi `.colorscheme` di Konsole trovati e gli oltre 600 temi di Ghostty con ricerca. Con un tema di Konsole o Ghostty l'aspetto chiaro/scuro segue il tema.
 - **Shell e profilo** (Impostazioni → Terminale): la shell delle nuove schede sul computer, scelta fra quelle di `/etc/shells` e avviata come shell di login (predefinita: `$SHELL`); il profilo di Konsole da cui vengono i colori di "Segui Konsole" e il carattere di Konsole (predefinito: quello di `konsolerc`).
 - **Carattere di Konsole**: un pulsante copia carattere e dimensione dal profilo di Konsole scelto.
+- **Dolphin**: "Apri SiC-tty qui" nel menu contestuale di una cartella o dello sfondo della cartella aperta (`packaging/dolphin/sic-tty-here.desktop`, da mettere in `~/.local/share/kio/servicemenus/` con permesso di esecuzione). Apre una scheda in quella cartella, nella finestra già aperta se c'è. Da riga di comando: `sic-tty --workdir CARTELLA` (o `sic-tty CARTELLA`).
 - **Sessione**: alla riapertura tornano le schede dell'ultima volta, ognuna nella sua cartella.
 - **Pulsanti della finestra**: tieni sopra, riduci, ingrandisci, chiudi, in 4 taglie (S/M/L/XL), come da specifica Chiyuki (`../../Chiyuki Look & Feel/window-controls`).
 - Italiano e inglese.

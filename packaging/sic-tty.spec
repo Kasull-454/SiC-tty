@@ -32,7 +32,7 @@
 %global __provides_exclude_from ^%{_libdir}/%{name}/.*$
 
 Name:           sic-tty
-Version:        0.1.0
+Version:        0.2.0
 Release:        1%{?dist}
 Summary:        Terminal with side tabs, SSH and distrobox
 
@@ -103,6 +103,9 @@ desktop-file-install --dir=%{buildroot}%{_datadir}/applications sic-tty.desktop
 cd ../..
 install -Dm0644 assets/icons/icon.svg \
     %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/sic-tty.svg
+# "Apri SiC-tty qui" nel menu contestuale di Dolphin.
+install -Dm0644 packaging/dolphin/sic-tty-here.desktop \
+    %{buildroot}%{_datadir}/kio/servicemenus/sic-tty-here.desktop
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/sic-tty.desktop
@@ -117,7 +120,14 @@ go test ./...
 %{_libdir}/%{name}/
 %{_datadir}/applications/sic-tty.desktop
 %{_datadir}/icons/hicolor/scalable/apps/sic-tty.svg
+%dir %{_datadir}/kio
+%dir %{_datadir}/kio/servicemenus
+%{_datadir}/kio/servicemenus/sic-tty-here.desktop
 
 %changelog
+* Thu Dec 10 2026 Kasull-454 - 0.2.0-1
+- Voce "Apri SiC-tty qui" nel menu contestuale di Dolphin
+- Opzione --workdir per aprire una scheda in una cartella
+
 * Wed Dec 09 2026 Kasull-454 - 0.1.0-1
 - Prima versione

@@ -192,15 +192,17 @@ func (a *App) tabSpecs() []store.TabSpec {
 	return specs
 }
 
-// restoreTabs opens the tabs of the last run, or one shell on the host.
-func (a *App) restoreTabs() {
-	specs := a.state.Tabs
-	if a.state.NoRestore || len(specs) == 0 {
-		a.openTab(store.TabSpec{Kind: store.KindHost})
-		return
+// restoreTabs opens the tabs of the last run, or one shell on the host,
+// and then, when the launch named a folder (dir), a shell there, selected.
+func (a *App) restoreTabs(dir string) {
+	if !a.state.NoRestore {
+		for _, s := range a.state.Tabs {
+			a.addTab(s, "", nil)
+		}
 	}
-	for _, s := range specs {
-		a.addTab(s, "", nil)
+	if dir != "" {
+		a.openTab(store.TabSpec{Kind: store.KindHost, Dir: dir})
+		return
 	}
 	if len(a.tabs) == 0 {
 		a.openTab(store.TabSpec{Kind: store.KindHost})

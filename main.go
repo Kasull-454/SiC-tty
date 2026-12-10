@@ -47,17 +47,23 @@ func main() {
 		trackSquare(a.win, &a.winSquare)
 		a.win.SetVibrancy(a.vibrancy())
 		a.win.OnClose(a.windowClosing)
-		a.restoreTabs()
+		wd, _ := os.Getwd()
+		a.restoreTabs(launchDir(os.Args[1:], wd))
 		a.updateTitle()
 		mygo.App.SetMenu(a.buildMenu())
 		a.applyTray()
 		a.watchBoxes()
 	})
 	// A second launch opens a new tab in the window there is, as
-	// terminals launched from the panel do.
-	mygo.App.OnSecondInstance(func([]string, string) {
+	// terminals launched from the panel do: in the folder it names
+	// (Dolphin's "Open SiC-tty here"), else like the selected tab.
+	mygo.App.OnSecondInstance(func(args []string, wd string) {
 		a.showWindow()
-		a.openTabHere()
+		if dir := launchDir(args, wd); dir != "" {
+			a.openTab(store.TabSpec{Kind: store.KindHost, Dir: dir})
+		} else {
+			a.openTabHere()
+		}
 	})
 	mygo.App.OnActivate(func(hasVisible bool) {
 		if !hasVisible {

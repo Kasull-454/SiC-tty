@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Service
+MimeType=inode/directory;
+Actions=openSicTtyHere;
+X-KDE-Priority=TopLevel
+X-KDE-AuthorizeAction=shell_access
+
+[Desktop Action openSicTtyHere]
+Name=Open SiC-tty Here
+Name[it]=Apri SiC-tty qui
+Icon=sic-tty
+Exec=sic-tty --workdir %f
