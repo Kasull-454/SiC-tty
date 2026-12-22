@@ -31,6 +31,12 @@ type TabSpec struct {
 type State struct {
 	SidebarWidth  float32 `json:"sidebarWidth,omitempty"`
 	SidebarHidden bool    `json:"sidebarHidden,omitempty"`
+	// SidebarPinned keeps the sidebar open over the terminal, which makes
+	// room for it, rather than closing it once a tab is chosen.
+	SidebarPinned bool `json:"sidebarPinned,omitempty"`
+	// HeaderOrder is the order of the first buttons at the header's left:
+	// "" the sidebar's then the window menu, "menu" the other way round.
+	HeaderOrder string `json:"headerOrder,omitempty"`
 
 	Appearance string  `json:"appearance,omitempty"` // "system", "light" or "dark"
 	Theme      string  `json:"theme,omitempty"`      // see the app's themes: "mist", "konsole:Name", "ghostty:Name"…

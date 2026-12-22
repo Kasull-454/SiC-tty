@@ -871,6 +871,46 @@ func (msgs Messages) SetVibrancy() string {
 	return Catalog.Format(msgs.locale, "setVibrancy", nil)
 }
 
+// SetHeaderOrder says "Order of the First Buttons"
+// in the language the app shows.
+func SetHeaderOrder() string { return In(i18n.Locale()).SetHeaderOrder() }
+
+// SetHeaderOrder says "Order of the First Buttons"
+// in the language of msgs.
+func (msgs Messages) SetHeaderOrder() string {
+	return Catalog.Format(msgs.locale, "setHeaderOrder", nil)
+}
+
+// SetHeaderOrderDetail says "The tabs sidebar and the window menu, from the left"
+// in the language the app shows.
+func SetHeaderOrderDetail() string { return In(i18n.Locale()).SetHeaderOrderDetail() }
+
+// SetHeaderOrderDetail says "The tabs sidebar and the window menu, from the left"
+// in the language of msgs.
+func (msgs Messages) SetHeaderOrderDetail() string {
+	return Catalog.Format(msgs.locale, "setHeaderOrderDetail", nil)
+}
+
+// HeaderOrderSidebar says "Tabs, Menu"
+// in the language the app shows.
+func HeaderOrderSidebar() string { return In(i18n.Locale()).HeaderOrderSidebar() }
+
+// HeaderOrderSidebar says "Tabs, Menu"
+// in the language of msgs.
+func (msgs Messages) HeaderOrderSidebar() string {
+	return Catalog.Format(msgs.locale, "headerOrderSidebar", nil)
+}
+
+// HeaderOrderMenu says "Menu, Tabs"
+// in the language the app shows.
+func HeaderOrderMenu() string { return In(i18n.Locale()).HeaderOrderMenu() }
+
+// HeaderOrderMenu says "Menu, Tabs"
+// in the language of msgs.
+func (msgs Messages) HeaderOrderMenu() string {
+	return Catalog.Format(msgs.locale, "headerOrderMenu", nil)
+}
+
 // SetWindowButtons says "Window Buttons"
 // in the language the app shows.
 func SetWindowButtons() string { return In(i18n.Locale()).SetWindowButtons() }
@@ -1411,6 +1451,106 @@ func ActionConnect() string { return In(i18n.Locale()).ActionConnect() }
 // in the language of msgs.
 func (msgs Messages) ActionConnect() string {
 	return Catalog.Format(msgs.locale, "actionConnect", nil)
+}
+
+// MenuCopy says "Copy"
+// in the language the app shows.
+func MenuCopy() string { return In(i18n.Locale()).MenuCopy() }
+
+// MenuCopy says "Copy"
+// in the language of msgs.
+func (msgs Messages) MenuCopy() string {
+	return Catalog.Format(msgs.locale, "menuCopy", nil)
+}
+
+// MenuPaste says "Paste"
+// in the language the app shows.
+func MenuPaste() string { return In(i18n.Locale()).MenuPaste() }
+
+// MenuPaste says "Paste"
+// in the language of msgs.
+func (msgs Messages) MenuPaste() string {
+	return Catalog.Format(msgs.locale, "menuPaste", nil)
+}
+
+// MenuSelectAll says "Select All"
+// in the language the app shows.
+func MenuSelectAll() string { return In(i18n.Locale()).MenuSelectAll() }
+
+// MenuSelectAll says "Select All"
+// in the language of msgs.
+func (msgs Messages) MenuSelectAll() string {
+	return Catalog.Format(msgs.locale, "menuSelectAll", nil)
+}
+
+// MenuClear says "Clear"
+// in the language the app shows.
+func MenuClear() string { return In(i18n.Locale()).MenuClear() }
+
+// MenuClear says "Clear"
+// in the language of msgs.
+func (msgs Messages) MenuClear() string {
+	return Catalog.Format(msgs.locale, "menuClear", nil)
+}
+
+// MenuOpenWith says "Open Folder With"
+// in the language the app shows.
+func MenuOpenWith() string { return In(i18n.Locale()).MenuOpenWith() }
+
+// MenuOpenWith says "Open Folder With"
+// in the language of msgs.
+func (msgs Messages) MenuOpenWith() string {
+	return Catalog.Format(msgs.locale, "menuOpenWith", nil)
+}
+
+// MenuOtherApp says "Other Application…"
+// in the language the app shows.
+func MenuOtherApp() string { return In(i18n.Locale()).MenuOtherApp() }
+
+// MenuOtherApp says "Other Application…"
+// in the language of msgs.
+func (msgs Messages) MenuOtherApp() string {
+	return Catalog.Format(msgs.locale, "menuOtherApp", nil)
+}
+
+// ActionPinSidebar says "Pin the Sidebar beside the Terminal"
+// in the language the app shows.
+func ActionPinSidebar() string { return In(i18n.Locale()).ActionPinSidebar() }
+
+// ActionPinSidebar says "Pin the Sidebar beside the Terminal"
+// in the language of msgs.
+func (msgs Messages) ActionPinSidebar() string {
+	return Catalog.Format(msgs.locale, "actionPinSidebar", nil)
+}
+
+// ActionUnpinSidebar says "Unpin the Sidebar"
+// in the language the app shows.
+func ActionUnpinSidebar() string { return In(i18n.Locale()).ActionUnpinSidebar() }
+
+// ActionUnpinSidebar says "Unpin the Sidebar"
+// in the language of msgs.
+func (msgs Messages) ActionUnpinSidebar() string {
+	return Catalog.Format(msgs.locale, "actionUnpinSidebar", nil)
+}
+
+// ActionCopyCommands says "Copy Command + Output"
+// in the language the app shows.
+func ActionCopyCommands() string { return In(i18n.Locale()).ActionCopyCommands() }
+
+// ActionCopyCommands says "Copy Command + Output"
+// in the language of msgs.
+func (msgs Messages) ActionCopyCommands() string {
+	return Catalog.Format(msgs.locale, "actionCopyCommands", nil)
+}
+
+// CommandsNone says "No commands"
+// in the language the app shows.
+func CommandsNone() string { return In(i18n.Locale()).CommandsNone() }
+
+// CommandsNone says "No commands"
+// in the language of msgs.
+func (msgs Messages) CommandsNone() string {
+	return Catalog.Format(msgs.locale, "commandsNone", nil)
 }
 
 // ActionCopyAddress says "Copy Address"
@@ -2045,6 +2185,16 @@ func SecretSaveFailed(error string) string { return In(i18n.Locale()).SecretSave
 // in the language of msgs.
 func (msgs Messages) SecretSaveFailed(error string) string {
 	return Catalog.Format(msgs.locale, "secretSaveFailed", map[string]any{"error": error})
+}
+
+// ToastCommandsCopied says "{count, plural, one {Copied # command with its output} other {Copied # commands with their output}}"
+// in the language the app shows.
+func ToastCommandsCopied(count int) string { return In(i18n.Locale()).ToastCommandsCopied(count) }
+
+// ToastCommandsCopied says "{count, plural, one {Copied # command with its output} other {Copied # commands with their output}}"
+// in the language of msgs.
+func (msgs Messages) ToastCommandsCopied(count int) string {
+	return Catalog.Format(msgs.locale, "toastCommandsCopied", map[string]any{"count": count})
 }
 
 // ToastAddressCopied says "Address copied"

@@ -9,6 +9,16 @@ func icon(shapes string) *ui.SVG {
 	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">` + shapes + `</svg>`))
 }
 
+// windowMenuIcon is three lines, of the button opening KWin's window menu.
+var windowMenuIcon = icon(`<path d="M3 4.5h10M3 8h10M3 11.5h10"/>`)
+
+// pinIcon and pinnedIcon are a push pin, of the button that keeps the
+// sidebar open (SidebarPinned): drawn, and filled once pinned.
+var (
+	pinIcon    = icon(`<path d="M5.5 2.25h5"/><path d="M6.5 2.25v3.5L4.5 8.5v1h7v-1l-2-2.75v-3.5"/><path d="M8 9.5v4.25"/>`)
+	pinnedIcon = icon(`<path d="M5.5 2.25h5"/><path d="M6.5 2.25v3.5L4.5 8.5v1h7v-1l-2-2.75v-3.5Z" fill="currentColor"/><path d="M8 9.5v4.25"/>`)
+)
+
 func glyph(path string) *ui.SVG {
 	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><path fill="currentColor" d="` + path + `"/></svg>`))
 }
@@ -23,10 +33,6 @@ var (
 	terminalIcon     = icon(`<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2"/><path d="M5 6.6l2.2 2.2L5 11M9 11.4h2.6"/>`)
 	serverIcon       = icon(`<rect x="1.8" y="2.6" width="12.4" height="8.6" rx="1.6"/><path d="M5.4 7h.01M7.6 7h.01"/><path d="M5.5 14.2h5M8 11.2v3"/>`)
 	closeIcon        = icon(`<path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/>`)
-	keepAboveIcon    = icon(`<circle cx="8" cy="8" r="5.6"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/>`)
-	minimizeIcon     = icon(`<path d="M3.5 8h9"/>`)
-	maximizeIcon     = icon(`<rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/>`)
-	restoreIcon      = icon(`<rect x="3.5" y="5.5" width="7" height="7" rx="1.2"/><path d="M5.5 3.5h5.5a1.5 1.5 0 0 1 1.5 1.5v5.5"/>`)
 	lockIcon         = icon(`<rect x="3.2" y="7" width="9.6" height="6.6" rx="1.6"/><path d="M5.6 7V5a2.4 2.4 0 0 1 4.8 0v2"/><path d="M8 9.8v1.6"/>`)
 	keyIcon          = icon(`<circle cx="4.6" cy="8" r="2.4"/><path d="M7 8h6.4M11.4 8v2.2M9.4 8v1.7"/>`)
 	shieldIcon       = icon(`<path d="M8 1.9l5 2v4.2c0 2.9-2.1 5.2-5 6.2-2.9-1-5-3.3-5-6.2V3.9z"/><path d="M5.8 8.1l1.6 1.6 3-3.2"/>`)

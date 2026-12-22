@@ -53,6 +53,7 @@ func main() {
 		mygo.App.SetMenu(a.buildMenu())
 		a.applyTray()
 		a.watchBoxes()
+		a.watchKDE()
 	})
 	// A second launch opens a new tab in the window there is, as
 	// terminals launched from the panel do: in the folder it names

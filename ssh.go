@@ -14,6 +14,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/ui"
 	"golang.org/x/crypto/ssh"
 
 	kh "sictty/internal/knownhosts"
@@ -293,6 +294,11 @@ func (a *App) startSSHTerm(t *tab, sess *sshx.Session) error {
 		Transparent:  true,
 		Padding:      terminal.Padding{X: 14, Y: 6},
 		PaddingColor: terminal.PaddingExtend,
+		ContextMenu: func(m *ui.Menu, items terminal.MenuItems) {
+			a.terminalMenu(m, items, term)
+		},
+		DrawnMenu: true,
+		Keybinds:  termKeybinds,
 		OnTitle: func(title string) {
 			a.update(func() {
 				if t.term != term {

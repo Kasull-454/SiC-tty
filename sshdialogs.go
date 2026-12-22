@@ -154,20 +154,29 @@ func (a *App) pickPrivateKey(current string) string {
 }
 
 func (a *App) hostMenu(m *ui.Menu, h store.Host) {
-	if m.Item(locales.ActionOpenShell()).Chosen() {
+	updateMenuLook(240)
+	it := m.Item(locales.ActionOpenShell())
+	menuIcon(it, "utilities-terminal")
+	if it.Chosen() {
 		a.openHost(h.ID)
 	}
 	m.Separator()
-	if m.Item(locales.ActionEditHost()).Chosen() {
+	it = m.Item(locales.ActionEditHost())
+	menuIcon(it, "document-edit")
+	if it.Chosen() {
 		a.openEditor(h.ID)
 	}
-	if m.Item(locales.ActionCopyAddress()).Chosen() {
+	it = m.Item(locales.ActionCopyAddress())
+	menuIcon(it, "edit-copy")
+	if it.Chosen() {
 		if err := mygo.Clipboard.Write(transfer.TextData(h.Address())); err == nil {
 			a.toast = locales.ToastAddressCopied()
 		}
 	}
 	m.Separator()
-	if m.Item(locales.ActionDeleteHost()).Chosen() {
+	it = m.Item(locales.ActionDeleteHost())
+	menuIcon(it, "edit-delete")
+	if it.Chosen() {
 		a.delHost = &deleteHostState{open: true, host: h}
 	}
 }

@@ -11,12 +11,14 @@ Nasce da [sshgo](https://github.com/rzh0504/sshgo) (MIT), da cui riprende aspett
 
 ## Funzioni
 
-- **Schede a sinistra**: ogni scheda mostra il titolo del programma e la cartella corrente; clic destro per duplicare, riavviare, spostare o chiudere. La barra si nasconde con Ctrl+Maiusc+B e si allarga trascinandone il bordo.
+- **Schede a sinistra**: ogni scheda mostra il titolo del programma e la cartella corrente; clic destro per duplicare, riavviare, spostare o chiudere. La barra si nasconde con Ctrl+Maiusc+B e si allarga trascinandone il bordo. In alto a sinistra ci sono il pulsante del pannello e quello del menu della finestra di KWin (l'ordine si inverte in Impostazioni → Aspetto); con il pannello aperto, dopo di loro, la puntina lo blocca: resta aperto accanto al terminale, che gli fa spazio, invece di chiudersi quando scegli una scheda.
 - **SSH**: host salvati nella sezione SSH della barra (icona del sistema, indirizzo, pallino se connesso); un clic apre una scheda connessa. Client SSH integrato, ripreso da sshgo: password, chiave privata (con passphrase) o agent SSH; password e passphrase nel portachiavi di sistema; chiavi degli host fidate in `~/.config/sic-tty/known_hosts`, con richiesta di conferma per una chiave nuova o cambiata. Al primo avvio SiC-tty riprende gli host di sshgo, le loro password salvate e le chiavi fidate. Le schede SSH riaperte all'avvio si connettono quando le selezioni.
 - **Distrobox**: elenco dei container con stato (fermo, in avvio, in esecuzione) e icona del sistema; un clic apre una shell nel container, nella cartella della scheda attuale. Dal menu "+" o dalla sezione Distrobox: nuovo distrobox (nome e immagine, la creazione gira in una scheda), ferma, rimuovi. Opzione per fermare un distrobox quando si chiude la sua ultima scheda.
 - **Colori** (Impostazioni → Aspetto): "Segui Konsole" prende lo schema del profilo di Konsole scelto; "Tema" apre la galleria con gli 8 temi di sshgo, tutti gli schemi `.colorscheme` di Konsole trovati e gli oltre 600 temi di Ghostty con ricerca. Con un tema di Konsole o Ghostty l'aspetto chiaro/scuro segue il tema.
 - **Shell e profilo** (Impostazioni → Terminale): la shell delle nuove schede sul computer, scelta fra quelle di `/etc/shells` e avviata come shell di login (predefinita: `$SHELL`); il profilo di Konsole da cui vengono i colori di "Segui Konsole" e il carattere di Konsole (predefinito: quello di `konsolerc`).
 - **Carattere di Konsole**: un pulsante copia carattere e dimensione dal profilo di Konsole scelto.
+- **Menu del terminale** (clic destro): disegnato come i menu di Plasma, con i colori dello schema di KDE e le icone del tema: Copia, Copia comando + output, Incolla, Apri cartella con (le applicazioni che aprono cartelle, la predefinita per prima, più "Altra applicazione…"), Seleziona tutto, Pulisci (Ctrl+Maiusc+K), ognuna con la sua scorciatoia.
+- **Copia comando + output**: nel clic destro del terminale, un sottomenu con gli ultimi comandi, dal più recente; sceglierne uno copia quel comando e i successivi, nell'ordine in cui sono stati eseguiti, ognuno come `$ comando` seguito dal suo output. Si basa sui prompt semantici (OSC 133): fish li manda da sé; bash e zsh hanno bisogno di un'integrazione che li mandi.
 - **Dolphin**: "Apri SiC-tty qui" nel menu contestuale di una cartella o dello sfondo della cartella aperta (`packaging/dolphin/sic-tty-here.desktop`, da mettere in `~/.local/share/kio/servicemenus/` con permesso di esecuzione). Apre una scheda in quella cartella, nella finestra già aperta se c'è. Da riga di comando: `sic-tty --workdir CARTELLA` (o `sic-tty CARTELLA`).
 - **Sessione**: alla riapertura tornano le schede dell'ultima volta, ognuna nella sua cartella.
 - **Pulsanti della finestra**: tieni sopra, riduci, ingrandisci, chiudi, in 4 taglie (S/M/L/XL), come da specifica Chiyuki (`../../Chiyuki Look & Feel/window-controls`).
@@ -61,6 +63,10 @@ Le impostazioni stanno in `~/.config/sic-tty/state.json`.
 - "Tieni sopra" su KDE Wayland esegue l'azione di KWin "Window Above Other Windows" (via D-Bus, come la sua scorciatoia): lo stato del pulsante è quello che SiC-tty ricorda, e non segue un cambio fatto dal menu di KWin.
 - La cartella corrente arriva dalla shell (OSC 7): fish la manda da sé; per bash e zsh SiC-tty imposta `VTE_VERSION` così che `vte.sh` di Fedora/Ubuntu la mandi.
 - SSH non legge `~/.ssh/config` né `~/.ssh/known_hosts`: gli host si aggiungono dalla barra.
+
+## MyGo modificato
+
+`third_party/mygo` è una copia di MyGo v0.7.3 con una piccola patch al plugin del terminale (menu contestuale composto dall'app e disegnato con l'aspetto di Plasma, icone sulle voci, elenco dei comandi), usata con il `replace` di `go.mod`. Dettagli e istruzioni per aggiornarla in `third_party/README.md`.
 
 ## Icona
 

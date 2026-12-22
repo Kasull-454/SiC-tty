@@ -14,6 +14,9 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/Kasull-454/libchiyuki/controls"
+	"github.com/Kasull-454/libchiyuki/kde"
+
 	"sictty/internal/konsole"
 	"sictty/internal/store"
 	"sictty/locales"
@@ -79,6 +82,7 @@ type settingsValues struct {
 	stopBoxes         bool
 	shell             string
 	konsoleProfile    string
+	headerOrder       string
 }
 
 func valuesOf(s store.State) settingsValues {
@@ -87,6 +91,7 @@ func valuesOf(s store.State) settingsValues {
 		fontSize: s.FontSize, cursor: s.Cursor, noBlink: s.NoBlink, language: s.Language,
 		noVibrancy: s.NoVibrancy, windowButtons: s.WindowButtons, closeBehavior: s.CloseBehavior,
 		noRestore: s.NoRestore, stopBoxes: s.StopBoxes, shell: s.Shell, konsoleProfile: s.KonsoleProfile,
+		headerOrder: s.HeaderOrder,
 	}
 }
 
@@ -163,10 +168,12 @@ func (a *App) settingsView(c *ui.Context) {
 				card := paned(ui.Column(c).Grow(1).MinHeight(0).Radius(cardRadius).Background(pal.card), pal).Clip()
 				card.Children(func() {
 					page := a.currentSettingsPage()
-					ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, headerEnd(a.controlScale()), 0, 24).DragWindow().Children(func() {
+					bar := a.bar(pal, a.setWin)
+					ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, bar.RightPad(10), 0, bar.LeftPad(24)).DragWindow().Children(func() {
+						bar.Left(c)
 						ui.Text(c, page.title()).FontSize(15).FontWeight(650).TextColor(pal.text)
 						ui.Spacer(c)
-						windowControls(c, pal, a.setWin, a.controlScale())
+						bar.Right(c)
 					})
 					ui.Scroll(c.Key("page-"+page.id)).Grow(1).MinHeight(0).Padding(16, 24, 28, 24).
 						TrackScroll(a.ss.scrollOf(page.id)).Children(func() {
@@ -353,11 +360,20 @@ func (a *App) appearancePage(c *ui.Context, pal *palette) {
 		})
 		if ownControls {
 			settingRow(c, pal, locales.SetWindowButtons(), locales.SetWindowButtonsDetail(), func() {
-				if _, ok := controlScales[a.state.WindowButtons]; !ok {
+				if _, ok := controls.Scales[a.state.WindowButtons]; !ok {
 					a.state.WindowButtons = "m"
 				}
 				segmented(c, "window-buttons", &a.state.WindowButtons,
 					[]string{"s", "m", "l", "xl"}, []string{"S", "M", "L", "XL"})
+			})
+		}
+		if kde.IsPlasma() {
+			settingRow(c, pal, locales.SetHeaderOrder(), locales.SetHeaderOrderDetail(), func() {
+				if a.state.HeaderOrder != "menu" {
+					a.state.HeaderOrder = ""
+				}
+				segmented(c, "header-order", &a.state.HeaderOrder,
+					[]string{"", "menu"}, []string{locales.HeaderOrderSidebar(), locales.HeaderOrderMenu()})
 			})
 		}
 	})

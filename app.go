@@ -58,8 +58,9 @@ type tab struct {
 // App is the app's state. It lives on the main thread; goroutines change
 // it through update.
 type App struct {
-	win   *mygo.Window
-	state store.State
+	cmdCache commandsCache // the commands a terminal's menu lists
+	win      *mygo.Window
+	state    store.State
 
 	tabs        []*tab
 	sel         int // the selected tab, an index of tabs; -1 for none
@@ -302,6 +303,11 @@ func (a *App) startTerm(t *tab) error {
 		Transparent:  true,
 		Padding:      terminal.Padding{X: 14, Y: 6},
 		PaddingColor: terminal.PaddingExtend,
+		ContextMenu: func(m *ui.Menu, items terminal.MenuItems) {
+			a.terminalMenu(m, items, term)
+		},
+		DrawnMenu: true,
+		Keybinds:  termKeybinds,
 		OnTitle: func(title string) {
 			a.update(func() {
 				if t.term != term {

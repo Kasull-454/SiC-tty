@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/Kasull-454/libchiyuki/kde"
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
@@ -53,7 +54,11 @@ func (a *App) view(c *ui.Context) {
 	win := windowBody(c, pal, !a.winSquare)
 	progress := win.AnimateTo("sidebar", b2f(!a.state.SidebarHidden), sidebarMotion)
 	win.Children(func() {
-		a.card(c, pal)
+		// A pinned sidebar pushes the terminal aside; the card's color
+		// stays under it.
+		ui.Column(c.Key("card")).Grow(1).MinHeight(0).Padding(0, 0, 0, a.pinnedRoom(progress)).Children(func() {
+			a.card(c, pal)
+		})
 		if progress > 0.002 {
 			a.sidebarOverlay(c, pal, progress)
 		}
@@ -78,10 +83,13 @@ func windowBody(c *ui.Context, pal *palette, rounded bool) ui.Element {
 // a veil over the rest that closes it.
 func (a *App) sidebarOverlay(c *ui.Context, pal *palette, progress float32) {
 	w := a.sidebarWidth()
-	veil := ui.Box(c.Key("sidebar-veil")).Absolute().Left(0).Top(0).Right(0).Bottom(0).
-		Background(pal.overlay).Opacity(0.55 * progress)
-	if veil.Clicked() && !a.state.SidebarHidden {
-		a.hideSidebar()
+	if !a.state.SidebarPinned {
+		// Pinned, the sidebar stays beside the terminal: no veil closes it.
+		veil := ui.Box(c.Key("sidebar-veil")).Absolute().Left(0).Top(0).Right(0).Bottom(0).
+			Background(pal.overlay).Opacity(0.55 * progress)
+		if veil.Clicked() && !a.state.SidebarHidden {
+			a.hideSidebar()
+		}
 	}
 	x := float32(math.Round(float64(sidebarInset - (1-progress)*(w+2*sidebarInset))))
 	panel := ui.Column(c.Key("sidebar-panel")).Absolute().Left(x).Top(sidebarInset).Bottom(sidebarInset).Width(w).
@@ -92,9 +100,10 @@ func (a *App) sidebarOverlay(c *ui.Context, pal *palette, progress float32) {
 	a.resizeHandle(c, x+w)
 }
 
-// hideSidebar closes the sidebar, if it is open.
+// hideSidebar closes the sidebar, if it is open and not pinned: choosing
+// a tab, or Escape, leave a pinned sidebar open.
 func (a *App) hideSidebar() {
-	if !a.state.SidebarHidden {
+	if !a.state.SidebarHidden && !a.state.SidebarPinned {
 		a.toggleSidebar()
 	}
 }
@@ -119,9 +128,13 @@ func (a *App) resizeHandle(c *ui.Context, at float32) {
 }
 
 func (a *App) sidebar(c *ui.Context, pal *palette) {
-	// Its buttons sit where the header's are, under them.
-	ui.Row(c).Height(headerH-2*sidebarInset).Shrink(0).AlignItems(ui.Center).Padding(0, 10, 0, headerLead-sidebarInset).Gap(2).Children(func() {
-		plainIconButton(c, "hide-sidebar", sidebarIcon, locales.ToggleHideSidebar(), pal, a.toggleSidebar)
+	// Its buttons sit where the header's are, under them, after the
+	// window's buttons of the left side.
+	bar := a.bar(pal, a.win)
+	ui.Row(c).Height(headerH-2*sidebarInset).Shrink(0).AlignItems(ui.Center).Padding(0, 10, 0, bar.LeftPad(headerLead)-sidebarInset).Gap(2).Children(func() {
+		bar.Left(c)
+		a.leadButtons(c, pal, "sidebar", true)
+		a.pinButton(c, pal)
 		ui.Spacer(c)
 		a.newTabButton(c, pal, "sidebar-new-tab")
 	})
@@ -160,24 +173,29 @@ func sectionTitle(c *ui.Context, pal *palette, title string, buttons func()) {
 // offers the boxes in its menu.
 func (a *App) newTabButton(c *ui.Context, pal *palette, key string) {
 	b := quietIconButton(c, key, plusIcon, locales.ActionNewTab(), pal).Tooltip(locales.ActionNewTabTip())
-	b.Menu(func(m *ui.Menu) { a.newTabMenu(m) })
+	b.PopoverMenuButton(func(m *ui.Menu) { a.newTabMenu(m) })
 }
 
 // newTabMenu lists where a new shell can run: the host, each box, and a
 // new box.
 func (a *App) newTabMenu(m *ui.Menu) {
-	if m.Item(locales.NewTabHost(a.placeName(&tab{spec: store.TabSpec{Kind: store.KindHost}}))).Shortcut(ui.Cmd|ui.Shift, ui.KeyT).Chosen() {
+	updateMenuLook(240)
+	it := m.Item(locales.NewTabHost(a.placeName(&tab{spec: store.TabSpec{Kind: store.KindHost}}))).Shortcut(ui.Cmd|ui.Shift, ui.KeyT)
+	menuIcon(it, "utilities-terminal")
+	if it.Chosen() {
 		a.openTab(store.TabSpec{Kind: store.KindHost})
 	}
 	if len(a.state.Hosts) > 0 {
 		m.Separator()
 	}
 	for _, h := range a.state.Hosts {
-		if m.Item(locales.NewTabRemote(h.Name)).Chosen() {
+		if m.Item(locales.NewTabRemote(h.Name)).Icon(osKindByID(h.OS).icon()).Chosen() {
 			a.openHost(h.ID)
 		}
 	}
-	if m.Item(locales.ActionAddHost()).Chosen() {
+	it = m.Item(locales.ActionAddHost())
+	menuIcon(it, "list-add")
+	if it.Chosen() {
 		a.openEditor("")
 	}
 	if !distrobox.Available() {
@@ -187,12 +205,20 @@ func (a *App) newTabMenu(m *ui.Menu) {
 		m.Separator()
 	}
 	for _, b := range a.boxes {
-		if m.Item(locales.NewTabBox(b.Name)).Chosen() {
+		it := m.Item(locales.NewTabBox(b.Name))
+		if k := osKindByID(b.OS()); k.svg != nil {
+			it.Icon(k.svg)
+		} else {
+			menuIcon(it, "utilities-terminal")
+		}
+		if it.Chosen() {
 			a.openBox(b.Name)
 		}
 	}
 	m.Separator()
-	if m.Item(locales.ActionCreateBox()).Chosen() {
+	it = m.Item(locales.ActionCreateBox())
+	menuIcon(it, "list-add")
+	if it.Chosen() {
 		a.openCreateBox()
 	}
 }
@@ -228,7 +254,7 @@ func (a *App) tabRow(c *ui.Context, pal *palette, i int, t *tab) {
 	if row.Clicked() {
 		a.hideSidebar()
 	}
-	row.ContextMenu(func(m *ui.Menu) { a.tabMenu(m, t) })
+	row.PopoverMenu(func(m *ui.Menu) { a.tabMenu(m, t) })
 	row.Children(func() {
 		a.tabGlyph(c, pal, t, 16)
 		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
@@ -286,9 +312,15 @@ func (a *App) boxGlyph(c *ui.Context, pal *palette, name string, size float32) u
 }
 
 func (a *App) tabMenu(m *ui.Menu, t *tab) {
+	updateMenuLook(240)
 	i := a.tabIndex(t.id)
 	if t.label == "" {
-		if m.Item(locales.ActionDuplicateTab()).Chosen() {
+		it := m.Item(locales.ActionDuplicateTab())
+		if i == a.sel {
+			it.Shortcut(ui.Cmd|ui.Shift, ui.KeyT)
+		}
+		menuIcon(it, "tab-duplicate")
+		if it.Chosen() {
 			spec := t.spec
 			if t.term != nil {
 				spec.Dir = t.term.Dir()
@@ -297,19 +329,36 @@ func (a *App) tabMenu(m *ui.Menu, t *tab) {
 		}
 	}
 	if t.exited && t.label == "" {
-		if m.Item(locales.ActionRestart()).Chosen() {
+		it := m.Item(locales.ActionRestart())
+		menuIcon(it, "view-refresh")
+		if it.Chosen() {
 			a.restartTab(t)
 		}
 	}
 	m.Separator()
-	if m.Item(locales.ActionMoveUp()).Disabled(i <= 0).Chosen() {
+	it := m.Item(locales.ActionMoveUp()).Disabled(i <= 0)
+	if i == a.sel {
+		it.Shortcut(ui.Cmd|ui.Shift, ui.KeyPageUp)
+	}
+	menuIcon(it, "go-up")
+	if it.Chosen() {
 		a.moveTab(i, -1)
 	}
-	if m.Item(locales.ActionMoveDown()).Disabled(i >= len(a.tabs)-1).Chosen() {
+	it = m.Item(locales.ActionMoveDown()).Disabled(i >= len(a.tabs)-1)
+	if i == a.sel {
+		it.Shortcut(ui.Cmd|ui.Shift, ui.KeyPageDown)
+	}
+	menuIcon(it, "go-down")
+	if it.Chosen() {
 		a.moveTab(i, 1)
 	}
 	m.Separator()
-	if m.Item(locales.ActionCloseTab()).Chosen() {
+	it = m.Item(locales.ActionCloseTab())
+	if i == a.sel {
+		it.Shortcut(ui.Cmd|ui.Shift, ui.KeyW)
+	}
+	menuIcon(it, "tab-close")
+	if it.Chosen() {
 		a.closeTabID(t.id)
 	}
 }
@@ -356,7 +405,7 @@ func (a *App) boxRow(c *ui.Context, pal *palette, b distrobox.Box) {
 		a.hideSidebar()
 		a.openBox(b.Name)
 	}
-	row.ContextMenu(func(m *ui.Menu) { a.boxMenu(m, b) })
+	row.PopoverMenu(func(m *ui.Menu) { a.boxMenu(m, b) })
 	row.Children(func() {
 		a.boxGlyph(c, pal, b.Name, 16)
 		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
@@ -385,16 +434,23 @@ func (a *App) boxRow(c *ui.Context, pal *palette, b distrobox.Box) {
 }
 
 func (a *App) boxMenu(m *ui.Menu, b distrobox.Box) {
-	if m.Item(locales.ActionOpenShell()).Chosen() {
+	updateMenuLook(240)
+	it := m.Item(locales.ActionOpenShell())
+	menuIcon(it, "utilities-terminal")
+	if it.Chosen() {
 		a.openBox(b.Name)
 	}
 	if b.Running() {
-		if m.Item(locales.ActionStopBox()).Chosen() {
+		it := m.Item(locales.ActionStopBox())
+		menuIcon(it, "media-playback-stop")
+		if it.Chosen() {
 			a.stopBox(b.Name)
 		}
 	}
 	m.Separator()
-	if m.Item(locales.ActionRemoveBox()).Chosen() {
+	it = m.Item(locales.ActionRemoveBox())
+	menuIcon(it, "edit-delete")
+	if it.Chosen() {
 		a.openRemoveBox(b.Name)
 	}
 }
@@ -417,14 +473,82 @@ func (a *App) sidebarFooter(c *ui.Context, pal *palette) {
 	})
 }
 
+// leadButtons are the first buttons of the header, or of the open
+// sidebar's: the one opening or closing the sidebar, and KWin's window
+// menu after it, or before it as the settings ask (HeaderOrder).
+func (a *App) leadButtons(c *ui.Context, pal *palette, key string, open bool) {
+	toggle := func() {
+		if open {
+			plainIconButton(c, key+"-hide-sidebar", sidebarIcon, locales.ToggleHideSidebar(), pal, a.toggleSidebar)
+		} else {
+			plainIconButton(c, key+"-show-sidebar", sidebarIcon, locales.ToggleShowSidebar(), pal, a.toggleSidebar)
+		}
+	}
+	menu := func() {
+		if !kde.IsPlasma() {
+			return // only KWin has the menu
+		}
+		label := windowLabels().WindowMenu
+		b := quietIconButton(c, key+"-window-menu", windowMenuIcon, label, pal).Tooltip(label)
+		if b.Clicked() {
+			kde.InvokeKWin(kde.ActionWindowMenu)
+		}
+	}
+	if a.state.HeaderOrder == "menu" {
+		menu()
+		toggle()
+	} else {
+		toggle()
+		menu()
+	}
+}
+
+// pinButton pins the sidebar, or unpins it: pinned, it stays open beside
+// the terminal, which makes room for it.
+func (a *App) pinButton(c *ui.Context, pal *palette) {
+	svg, label := pinIcon, locales.ActionPinSidebar()
+	if a.state.SidebarPinned {
+		svg, label = pinnedIcon, locales.ActionUnpinSidebar()
+	}
+	b := quietIconButton(c, "pin-sidebar", svg, label, pal).Tooltip(label)
+	if a.state.SidebarPinned && !b.Hovered() {
+		b.TextColor(pal.accent)
+	}
+	if b.Clicked() {
+		a.state.SidebarPinned = !a.state.SidebarPinned
+		a.saveState()
+	}
+}
+
+// pinnedRoom is the room a pinned sidebar takes at the terminal's left,
+// as far as it slid in (progress).
+func (a *App) pinnedRoom(progress float32) float32 {
+	if !a.state.SidebarPinned {
+		return 0
+	}
+	return float32(math.Round(float64(progress * (a.sidebarWidth() + sidebarInset))))
+}
+
 // headerLead is where the header's buttons start.
 const headerLead = 10
 
 func (a *App) card(c *ui.Context, pal *palette) {
 	t := a.selectedTab()
-	ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, headerEnd(a.controlScale()), 0, headerLead).Gap(2).DragWindow().Children(func() {
-		plainIconButton(c, "show-sidebar", sidebarIcon, locales.ToggleShowSidebar(), pal, a.toggleSidebar)
-		a.newTabButton(c, pal, "header-new-tab")
+	bar := a.bar(pal, a.win)
+	// The buttons at the window's left sit in the sidebar while it shows.
+	lead := float32(headerLead)
+	if a.state.SidebarHidden {
+		lead = bar.LeftPad(headerLead)
+	}
+	ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, bar.RightPad(10), 0, lead).Gap(2).DragWindow().Children(func() {
+		if a.state.SidebarHidden {
+			bar.Left(c)
+		}
+		// A pinned sidebar beside the header has these buttons itself.
+		if a.state.SidebarHidden || !a.state.SidebarPinned {
+			a.leadButtons(c, pal, "header", false)
+			a.newTabButton(c, pal, "header-new-tab")
+		}
 		if t != nil {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Shrink(1).MinWidth(0).Margin(0, 0, 0, 10).Children(func() {
 				ui.Text(c, a.tabName(t)).FontSize(14).FontWeight(600).TextColor(pal.text).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
@@ -444,7 +568,7 @@ func (a *App) card(c *ui.Context, pal *palette) {
 		if t != nil && t.exited && t.label == "" {
 			iconButton(c, "restart", retryIcon, locales.ActionRestart(), pal, func() { a.restartTab(t) })
 		}
-		windowControls(c, pal, a.win, a.controlScale())
+		bar.Right(c)
 	})
 	ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.cardBody(c, pal) })
 }
@@ -545,7 +669,7 @@ func (a *App) shortcuts(c *ui.Context) {
 		return
 	}
 	switch {
-	case !a.state.SidebarHidden && c.Shortcut(0, ui.KeyEscape):
+	case !a.state.SidebarHidden && !a.state.SidebarPinned && c.Shortcut(0, ui.KeyEscape):
 		a.hideSidebar()
 	case c.Shortcut(ui.Cmd|ui.Shift, ui.KeyB):
 		a.toggleSidebar()
@@ -624,7 +748,7 @@ func (a *App) hostRow(c *ui.Context, pal *palette, h store.Host) {
 		a.hideSidebar()
 		a.openHost(h.ID)
 	}
-	row.ContextMenu(func(m *ui.Menu) { a.hostMenu(m, h) })
+	row.PopoverMenu(func(m *ui.Menu) { a.hostMenu(m, h) })
 	open, connected := a.hostTabs(h.ID)
 	row.Children(func() {
 		a.hostGlyph(c, pal, h, 16)

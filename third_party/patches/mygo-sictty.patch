@@ -1,0 +1,689 @@
+diff -ruN
+--- a/plugins/terminal/commands.go	1970-01-01 01:00:00.000000000 +0100
++++ b/plugins/terminal/commands.go	2026-12-13 10:08:30.081676643 +0100
+@@ -0,0 +1,82 @@
++package terminal
++
++import (
++	"strings"
++
++	"github.com/egoist/mygo/plugins/terminal/internal/vt"
++)
++
++// Command is a command the shell ran and what it printed, as the shell
++// marks them with semantic prompts (OSC 133): fish does on its own, bash
++// and zsh with a shell integration. (SiC-tty's addition to MyGo.)
++type Command struct {
++	// Input is the command line, its lines joined with newlines.
++	Input string
++	// Output is what the command printed, as the terminal shows it, with
++	// soft-wrapped lines joined and trailing spaces and blank lines
++	// trimmed.
++	Output string
++	// Running reports that the command has not ended: no prompt follows
++	// it yet.
++	Running bool
++}
++
++// Commands returns the last n commands the screen and its scrollback
++// show, the oldest first, or fewer: none while a full-screen program
++// shows, or when the shell marks no prompts. A command typed at the
++// prompt and not run yet is not among them.
++func (t *Terminal) Commands(n int) []Command {
++	t.mu.Lock()
++	defer t.mu.Unlock()
++	term := t.term
++	if term == nil || term.AltScreen() || n <= 0 {
++		return nil
++	}
++	rows := term.ScreenRows()
++	// Rows below the cursor's are the screen's, empty.
++	_, cy := term.Cursor()
++	cursor := term.ScrollbackRows() + cy
++	// The rows where prompts start, from the bottom up: one more than n,
++	// for the last command's end, and the prompt being typed at.
++	var starts []int
++	for y := rows - 1; y >= 0 && len(starts) <= n; y-- {
++		if term.RowPromptAt(y) == vt.RowPromptStart {
++			starts = append(starts, y)
++		}
++	}
++	var out []Command
++	for i := len(starts) - 1; i >= 0; i-- {
++		start, end := starts[i], min(rows, cursor+1)
++		last := i == 0
++		if !last {
++			end = starts[i-1]
++		}
++		// The prompt's rows, with what was typed at it.
++		y := start
++		var input strings.Builder
++		joined := true
++		for ; y < end && (y == start || term.RowPromptAt(y) == vt.RowPromptContinuation); y++ {
++			text, wrap := term.RowInput(y)
++			if text != "" {
++				if input.Len() > 0 && !joined {
++					input.WriteByte('\n')
++				}
++				input.WriteString(text)
++				joined = wrap
++			}
++		}
++		cmd := strings.TrimSpace(input.String())
++		if cmd == "" {
++			continue
++		}
++		if last && y >= end {
++			continue // typed at the prompt, not run
++		}
++		output := strings.TrimRight(term.RowsText(y, end), " \n")
++		out = append(out, Command{Input: cmd, Output: output, Running: last})
++	}
++	if len(out) > n {
++		out = out[len(out)-n:]
++	}
++	return out
++}
+diff -ruN
+--- a/plugins/terminal/commands_test.go	1970-01-01 01:00:00.000000000 +0100
++++ b/plugins/terminal/commands_test.go	2026-12-13 10:08:43.354329173 +0100
+@@ -0,0 +1,51 @@
++package terminal
++
++import (
++	"reflect"
++	"testing"
++)
++
++// prompt is a prompt of two rows marked as fish marks it (OSC 133),
++// with typed typed at it.
++func prompt(typed string) string {
++	return "\x1b]133;A\x1b\\~/dir\r\n❯ \x1b]133;B\x1b\\" + typed
++}
++
++// ran ends what is typed at the prompt, runs it, and prints output.
++func ran(output string) string {
++	return "\r\n\x1b]133;C\x1b\\" + output + "\x1b]133;D;0\x1b\\"
++}
++
++func TestCommands(t *testing.T) {
++	for _, c := range []struct {
++		name string
++		feed string
++		n    int
++		want []Command
++	}{
++		{"none", "plain output\r\n", 5, nil},
++		{"two and a prompt", prompt("echo ciao") + ran("ciao\r\n") +
++			prompt("") + ran("") +
++			prompt("printf 'a\\nb\\n'") + ran("a\r\nb\r\n\r\n") +
++			prompt("not run"), 5,
++			[]Command{{Input: "echo ciao", Output: "ciao"}, {Input: "printf 'a\\nb\\n'", Output: "a\nb"}}},
++		{"the last n", prompt("one") + ran("1\r\n") + prompt("two") + ran("2\r\n") + prompt("three") + ran("3\r\n") + prompt(""), 2,
++			[]Command{{Input: "two", Output: "2"}, {Input: "three", Output: "3"}}},
++		{"no output", prompt("cd /tmp") + ran("") + prompt(""), 5,
++			[]Command{{Input: "cd /tmp", Output: ""}}},
++		{"running", prompt("make") + "\r\n\x1b]133;C\x1b\\building\r\n", 5,
++			[]Command{{Input: "make", Output: "building", Running: true}}},
++	} {
++		t.Run(c.name, func(t *testing.T) {
++			term, err := New(Options{Conn: newPipe()})
++			if err != nil {
++				t.Fatal(err)
++			}
++			defer term.Close()
++			term.Feed([]byte(c.feed))
++			if got := term.Commands(c.n); !reflect.DeepEqual(got, c.want) {
++				t.Errorf("Commands(%d) = %#v, want %#v", c.n, got, c.want)
++			}
++		})
++	}
++}
+diff -ruN
+--- a/plugins/terminal/internal/vt/lib.go	2026-11-23 17:11:39.438665417 +0100
++++ b/plugins/terminal/internal/vt/lib.go	2026-12-13 10:07:49.213432670 +0100
+@@ -45,7 +45,7 @@
+ 	fnGestureNew, fnGestureFree, fnGestureReset, fnGestureGet, fnGestureEventNew, fnGestureEventFree,
+ 	fnGestureEventSet, fnGestureEvent, fnSelectAll uintptr
+ 
+-	fnGridRefHyperlinkURI, fnGridRefGraphemes, fnGridRefCell, fnRowData, fnTypeJSON, fnFormatterFormatAlloc, fnFormatterFree uintptr
++	fnGridRefHyperlinkURI, fnGridRefGraphemes, fnGridRefCell, fnGridRefRow, fnRowData, fnTypeJSON, fnFormatterFormatAlloc, fnFormatterFree uintptr
+ 
+ 	fnSearchNew, fnSearchFree, fnSearchSet, fnSearchGet, fnSearchFeed, fnSearchTick, fnPointFromGridRef uintptr
+ 
+@@ -150,6 +150,7 @@
+ 	{"ghostty_grid_ref_hyperlink_uri", &fnGridRefHyperlinkURI},
+ 	{"ghostty_grid_ref_graphemes", &fnGridRefGraphemes},
+ 	{"ghostty_grid_ref_cell", &fnGridRefCell},
++	{"ghostty_grid_ref_row", &fnGridRefRow},
+ 	{"ghostty_row_get", &fnRowData},
+ 	{"ghostty_type_json", &fnTypeJSON},
+ 	{"ghostty_formatter_terminal_new", &fnFormatterTerminalNew},
+@@ -285,7 +286,7 @@
+ 
+ // cell is the layout of the packed GhosttyCell, from the manifest.
+ var cell struct {
+-	tag, codepoint, styleID, wide, hyperlink bitField
++	tag, codepoint, styleID, wide, hyperlink, semantic bitField
+ 	// paletteIndex, r, g and b are the content of cells holding only a
+ 	// background color.
+ 	paletteIndex, r, g, b bitField
+@@ -334,6 +335,9 @@
+ 	{"GhosttyTerminalData", "MOUSE_TRACKING", dataMouseTracking},
+ 	{"GhosttyTerminalData", "MOUSE_SHAPE", dataMouseShape},
+ 	{"GhosttyRowData", "WRAP", rowDataWrap},
++	{"GhosttyRowData", "SEMANTIC_PROMPT", rowDataSemanticPrompt},
++	{"GhosttyRowSemanticPrompt", "PROMPT_CONTINUATION", int64(RowPromptContinuation)},
++	{"GhosttyCellSemanticContent", "PROMPT", int64(SemanticPrompt)},
+ 	{"GhosttyRenderStateRowData", "RAW", rowDataRaw},
+ 	{"GhosttyKittyGraphicsPlacementData", "Z", placementZ},
+ 	{"GhosttyKittyGraphicsImageData", "GENERATION", imageGeneration},
+@@ -444,6 +448,7 @@
+ 	field(&cell.styleID, "style_id")
+ 	field(&cell.wide, "wide")
+ 	field(&cell.hyperlink, "hyperlink")
++	field(&cell.semantic, "semantic_content")
+ 	arm(&cell.codepoint, "CODEPOINT", "codepoint")
+ 	arm(&cell.paletteIndex, "BG_COLOR_PALETTE", "index")
+ 	arm(&cell.r, "BG_COLOR_RGB", "r")
+diff -ruN
+--- a/plugins/terminal/internal/vt/semantic.go	1970-01-01 01:00:00.000000000 +0100
++++ b/plugins/terminal/internal/vt/semantic.go	2026-12-13 10:07:49.213066883 +0100
+@@ -0,0 +1,140 @@
++package vt
++
++import (
++	"runtime"
++	"strings"
++	"unsafe"
++)
++
++// What the shell says the screen holds, with its semantic prompts (OSC
++// 133), which Ghostty keeps on the rows and the cells: a prompt, what the
++// user typed, the output of the command. Rows are counted from the top of
++// the scrollback (GHOSTTY_POINT_TAG_SCREEN).
++
++const rowDataSemanticPrompt = 6
++
++// RowPrompt is a GhosttyRowSemanticPrompt: whether a row holds a prompt.
++type RowPrompt int32
++
++const (
++	RowNoPrompt RowPrompt = iota
++	// RowPromptStart is the first row of a prompt (OSC 133;A).
++	RowPromptStart
++	// RowPromptContinuation is a further row of a prompt or of what is
++	// typed at it, as a prompt of two lines or a command of several.
++	RowPromptContinuation
++)
++
++// Semantic is a GhosttyCellSemanticContent: what a cell holds.
++type Semantic int
++
++const (
++	SemanticOutput Semantic = iota
++	SemanticInput
++	SemanticPrompt
++)
++
++// ScreenRows returns how many rows the scrollback and the screen hold.
++func (t *Terminal) ScreenRows() int {
++	_, rows := t.Size()
++	return t.ScrollbackRows() + rows
++}
++
++// screenRef returns the cell at column x of row y, counted from the top of
++// the scrollback.
++func (t *Terminal) screenRef(x, y int) (GridRef, bool) {
++	ref := GridRef{size: unsafe.Sizeof(GridRef{})}
++	p := point{tag: pointScreen, x: uint16(max(0, min(x, 0xFFFF))), y: uint32(max(y, 0))}
++	return ref, terminalGridRef(t.h, p, &ref) == 0
++}
++
++// RowPromptAt returns whether row y, counted from the top of the
++// scrollback, holds a prompt.
++func (t *Terminal) RowPromptAt(y int) RowPrompt {
++	ref, found := t.screenRef(0, y)
++	if !found {
++		return RowNoPrompt
++	}
++	var row uint64
++	if !ok(call(fnGridRefRow, uintptr(unsafe.Pointer(&ref)), uintptr(unsafe.Pointer(&row)))) {
++		return RowNoPrompt
++	}
++	var v RowPrompt
++	if !ok(call(fnRowData, uintptr(row), rowDataSemanticPrompt, uintptr(unsafe.Pointer(&v)))) {
++		return RowNoPrompt
++	}
++	return v
++}
++
++// RowInput returns the text of row y, counted from the top of the
++// scrollback, that the cells holding what the user typed show, and
++// whether the row wraps onto the next.
++func (t *Terminal) RowInput(y int) (text string, wrap bool) {
++	cols, _ := t.Size()
++	var b strings.Builder
++	var buf [16]uint32
++	spaces := 0
++	for x := range cols {
++		ref, found := t.screenRef(x, y)
++		if !found {
++			break
++		}
++		var raw uint64
++		if !ok(call(fnGridRefCell, uintptr(unsafe.Pointer(&ref)), uintptr(unsafe.Pointer(&raw)))) {
++			continue
++		}
++		if Semantic(cell.semantic.of(raw)) != SemanticInput {
++			continue
++		}
++		if w := Wide(cell.wide.of(raw)); w == SpacerTail || w == SpacerHead {
++			continue
++		}
++		var n uintptr
++		if !ok(call(fnGridRefGraphemes, uintptr(unsafe.Pointer(&ref)), uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)), uintptr(unsafe.Pointer(&n)))) || n == 0 {
++			spaces++ // kept only between words
++			continue
++		}
++		if b.Len() > 0 {
++			b.WriteString(strings.Repeat(" ", spaces))
++		}
++		spaces = 0
++		for _, r := range buf[:n] {
++			b.WriteRune(rune(r))
++		}
++	}
++	if ref, found := t.screenRef(0, y); found {
++		var row uint64
++		if ok(call(fnGridRefRow, uintptr(unsafe.Pointer(&ref)), uintptr(unsafe.Pointer(&row)))) {
++			call(fnRowData, uintptr(row), rowDataWrap, uintptr(unsafe.Pointer(&wrap)))
++		}
++	}
++	return b.String(), wrap
++}
++
++// RowsText returns the text of rows from up to to (excluded), counted
++// from the top of the scrollback, with soft-wrapped lines joined and
++// trailing spaces trimmed, as a selection of them copies.
++func (t *Terminal) RowsText(from, to int) string {
++	if to <= from {
++		return ""
++	}
++	cols, _ := t.Size()
++	start, ok1 := t.screenRef(0, from)
++	end, ok2 := t.screenRef(cols-1, to-1)
++	if !ok1 || !ok2 {
++		return ""
++	}
++	sel := &Selection{size: unsafe.Sizeof(Selection{}), start: start, end: end}
++	opts := selectionFormatOptions{size: unsafe.Sizeof(selectionFormatOptions{}), unwrap: true, trim: true, selection: uintptr(unsafe.Pointer(sel))}
++	var p, n uintptr
++	r := selectionFormatAlloc(t.h, 0, opts, &p, &n)
++	runtime.KeepAlive(sel)
++	if r != 0 {
++		return ""
++	}
++	s := goString(p, n)
++	if p != 0 {
++		call(fnFree, 0, p, n)
++	}
++	return s
++}
+diff -ruN
+--- a/plugins/terminal/terminal.go	2026-11-23 17:11:39.445665131 +0100
++++ b/plugins/terminal/terminal.go	2026-12-13 10:22:46.211873979 +0100
+@@ -287,6 +287,15 @@
+ 	// bring rows back wrong. It is not asked on a full-screen program's
+ 	// screen, which ActionClearScreen leaves alone.
+ 	OnClear func(c Clear) bool
++	// ContextMenu builds the terminal's context menu in place of its own,
++	// as ui.Element.ContextMenu's build: it runs on the main thread as the
++	// menu opens, and again once an item was chosen, whose Chosen then
++	// reports it. items adds the terminal's own items (Copy, Paste, Select
++	// All, Clear) where it wants them. DrawnMenu has MyGo draw the menu in
++	// the window (ui.Element.PopoverMenu, styled by ui.PopoverMenuLook)
++	// rather than the system show one. (SiC-tty's addition to MyGo.)
++	ContextMenu func(m *ui.Menu, items MenuItems)
++	DrawnMenu   bool
+ }
+ 
+ // Clear is what the user clears (Options.OnClear).
+diff -ruN
+--- a/plugins/terminal/view.go	2026-11-23 17:11:39.447665050 +0100
++++ b/plugins/terminal/view.go	2026-12-13 10:22:46.221999661 +0100
+@@ -44,7 +44,11 @@
+ 	e.HandleInput(v.input)
+ 	e.TextCaret(v.caret())
+ 	e.Draw(v.paint)
+-	e.ContextMenu(v.menu)
++	if t.opts.DrawnMenu {
++		e.PopoverMenu(v.menu)
++	} else {
++		e.ContextMenu(v.menu)
++	}
+ 	return e
+ }
+ 
+@@ -533,33 +537,86 @@
+ 	return ui.Rect{X: x, Y: y, W: cw, H: ch}
+ }
+ 
+-// menu is the terminal's context menu.
++// menu is the terminal's context menu: its own items, or those
++// Options.ContextMenu builds.
+ func (v *view) menu(m *ui.Menu) {
+ 	t := v.t
+ 	t.mu.Lock()
+-	text, selected, alt := "", false, false
++	items := MenuItems{v: v}
+ 	if t.term != nil {
+-		text, selected = t.term.SelectionText()
+-		alt = t.term.AltScreen()
++		items.text, items.selected = t.term.SelectionText()
++		items.alt = t.term.AltScreen()
+ 	}
+ 	t.mu.Unlock()
+-	tx := l10n.In(v.lang)
+-	if v.menuItem(m, tx.Copy(), ActionCopy).Disabled(!selected || text == "").Chosen() {
+-		v.services.WriteClipboard(text)
+-		v.copied(text, CopyUser)
++	if f := t.opts.ContextMenu; f != nil {
++		f(m, items)
++		return
++	}
++	items.Copy(m, "")
++	items.Paste(m, "")
++	items.SelectAll(m, "")
++	m.Separator()
++	items.Clear(m, "")
++}
++
++// MenuItems adds the terminal's own items to the context menu that
++// Options.ContextMenu builds, where it wants them: each with its label, ""
++// for the terminal's own, and the keys bound to its action. They do what
++// they do in the terminal's menu once chosen. (SiC-tty's addition to MyGo.)
++type MenuItems struct {
++	v             *view
++	text          string
++	selected, alt bool
++}
++
++func (s MenuItems) label(label, own string) string {
++	if label == "" {
++		return own
+ 	}
+-	if v.menuItem(m, tx.Paste(), ActionPaste).Chosen() {
++	return label
++}
++
++// Copy copies the selection; it cannot be chosen without one.
++func (s MenuItems) Copy(m *ui.Menu, label string) *ui.MenuItem {
++	v := s.v
++	it := v.menuItem(m, s.label(label, l10n.In(v.lang).Copy()), ActionCopy).Disabled(!s.selected || s.text == "")
++	if it.Chosen() {
++		v.services.WriteClipboard(s.text)
++		v.copied(s.text, CopyUser)
++	}
++	return it
++}
++
++// Paste pastes the clipboard.
++func (s MenuItems) Paste(m *ui.Menu, label string) *ui.MenuItem {
++	v := s.v
++	it := v.menuItem(m, s.label(label, l10n.In(v.lang).Paste()), ActionPaste)
++	if it.Chosen() {
+ 		v.paste()
+ 	}
+-	if v.menuItem(m, tx.SelectAll(), ActionSelectAll).Chosen() {
++	return it
++}
++
++// SelectAll selects the screen and the scrollback.
++func (s MenuItems) SelectAll(m *ui.Menu, label string) *ui.MenuItem {
++	v := s.v
++	it := v.menuItem(m, s.label(label, l10n.In(v.lang).SelectAll()), ActionSelectAll)
++	if it.Chosen() {
+ 		v.selectAll()
+ 	}
+-	m.Separator()
+-	// Clear clears as ⌘K does, as Ghostty's: clearing the scrollback
+-	// alone would change nothing on the screen.
+-	if v.menuItem(m, tx.ClearTerminal(), ActionClearScreen).Disabled(alt).Chosen() {
++	return it
++}
++
++// Clear clears as ⌘K does, as Ghostty's: clearing the scrollback alone
++// would change nothing on the screen. A full-screen program's screen
++// cannot be cleared.
++func (s MenuItems) Clear(m *ui.Menu, label string) *ui.MenuItem {
++	v := s.v
++	it := v.menuItem(m, s.label(label, l10n.In(v.lang).ClearTerminal()), ActionClearScreen).Disabled(s.alt)
++	if it.Chosen() {
+ 		v.clearScreen()
+ 	}
++	return it
+ }
+ 
+ // menuItem adds an item of the menu, showing the key bound to its action.
+diff -ruN
+--- a/ui/menu.go	2026-11-23 17:11:39.526661824 +0100
++++ b/ui/menu.go	2026-12-13 10:22:21.000394324 +0100
+@@ -147,6 +147,9 @@
+ 	choice   int
+ 	label    string
+ 	chosen   bool // an item reported the choice
++	// icons are the items' icons by place (MenuItem.Icon, MenuItem.Image),
++	// which drawn menus show.
++	icons map[int]any
+ }
+ 
+ // MenuItem is an item of a Menu. Its methods set it up and return it, for
+@@ -250,6 +253,33 @@
+ 	return it
+ }
+ 
++// Icon shows an SVG, in its own colors, before the item's label in a menu
++// MyGo draws (PopoverMenu). (SiC-tty's addition to MyGo.)
++func (it *MenuItem) Icon(s *SVG) *MenuItem {
++	if s != nil {
++		it.setIcon(s)
++	}
++	return it
++}
++
++// Image shows an image before the item's label in a menu MyGo draws
++// (PopoverMenu). (SiC-tty's addition to MyGo.)
++func (it *MenuItem) Image(src ImageSource) *MenuItem {
++	if src != nil {
++		it.setIcon(src)
++	}
++	return it
++}
++
++func (it *MenuItem) setIcon(icon any) {
++	if r := it.run; r != nil {
++		if r.icons == nil {
++			r.icons = map[int]any{}
++		}
++		r.icons[it.seq] = icon
++	}
++}
++
+ // Shortcut shows a key with modifiers by the item, as the shortcut that
+ // does the same; the view handles the key itself, as with
+ // Context.Shortcut.
+diff -ruN
+--- a/ui/popovermenu.go	2026-11-23 17:11:39.532661579 +0100
++++ b/ui/popovermenu.go	2026-12-13 10:22:21.001115547 +0100
+@@ -83,6 +83,42 @@
+ 	return e
+ }
+ 
++// MenuLook is the look of the menus MyGo draws (PopoverMenu,
++// PopoverMenuButton), over the theme's: a zero field keeps the theme's.
++// (SiC-tty's addition to MyGo.)
++type MenuLook struct {
++	// Background, Border and Shadow are the panel's.
++	Background, Border, Shadow Color
++	// Text and TextMuted color the labels and the shortcuts.
++	Text, TextMuted Color
++	// Highlight fills the item highlighted, HighlightBorder outlines it,
++	// and HighlightText colors its text.
++	Highlight, HighlightBorder, HighlightText Color
++	// Radius rounds the panel, ItemRadius its items.
++	Radius, ItemRadius float32
++	// MinWidth is the panel's least width; ItemHeight the items' height.
++	MinWidth, ItemHeight float32
++	// IconSize is the side of the items' icons.
++	IconSize float32
++}
++
++// PopoverMenuLook is the look of the menus MyGo draws.
++var PopoverMenuLook MenuLook
++
++func (l MenuLook) color(c, def Color) Color {
++	if c == (Color{}) {
++		return def
++	}
++	return c
++}
++
++func (l MenuLook) size(v, def float32) float32 {
++	if v <= 0 {
++		return def
++	}
++	return v
++}
++
+ // drawnMenu is a menu drawn in the window (PopoverMenu, PopoverMenuButton)
+ // that shows, of the element id.
+ type drawnMenu struct {
+@@ -145,6 +181,8 @@
+ 	// chosen is the item chosen; closed is set as the menu closes.
+ 	chosen *platform.MenuItem
+ 	closed bool
++	// icons are the items' icons by place.
++	icons map[int]any
+ }
+ 
+ // drawMenu builds the menu drawn for e, while it shows: an overlay
+@@ -167,7 +205,7 @@
+ 		return
+ 	}
+ 	c := e.c
+-	md := &menuDraw{rt: rt, c: c, d: d}
++	md := &menuDraw{rt: rt, c: c, d: d, icons: run.icons}
+ 	p := [2]float32{rt.pointerX, rt.pointerY}
+ 	md.moved = p != d.pointer
+ 	coreOverlay(c, func() {
+@@ -231,8 +269,10 @@
+ 	panel.widget = "PopoverMenu"
+ 	// Presses on it stay in it; items past the room the window has scroll.
+ 	panel.flags |= flagFocusable | flagClickable | flagTypeSelect | flagOwnRing | flagScrollY | flagHover
+-	panel.MinWidth(t.Space(45)).Padding(t.Space(1)).Radius(t.Radius+2).Background(t.Background).Border(1, t.Border)
+-	panel.Shadow(0, 6, 20, 0, RGBA(0, 0, 0, 0.18))
++	look := PopoverMenuLook
++	panel.MinWidth(look.size(look.MinWidth, t.Space(45))).Padding(t.Space(1)).Radius(look.size(look.Radius, t.Radius+2))
++	panel.Background(look.color(look.Background, t.Background)).Border(1, look.color(look.Border, t.Border))
++	panel.Shadow(0, 6, 20, 0, look.color(look.Shadow, RGBA(0, 0, 0, 0.18)))
+ 	switch {
+ 	case level == 0 && d.below:
+ 		// Below the menu button, or above it where the window has no room,
+@@ -252,7 +292,7 @@
+ 		}
+ 	}
+ 	marks := slices.ContainsFunc(items, func(it *platform.MenuItem) bool {
+-		return it.Type == platform.MenuItemCheckbox || it.Type == platform.MenuItemRadio
++		return it.Type == platform.MenuItemCheckbox || it.Type == platform.MenuItemRadio || md.icons[it.ID] != nil
+ 	})
+ 	size := 0
+ 	for _, it := range items {
+@@ -269,7 +309,7 @@
+ 				continue
+ 			}
+ 			if it.Type == platform.MenuItemSeparator {
+-				coreBox(c).Height(1).Margin(t.Space(1), t.Space(2)).Background(t.Border).Shrink(0)
++				coreBox(c).Height(1).Margin(t.Space(1), t.Space(2)).Background(look.color(look.Border, t.Border)).Shrink(0)
+ 				continue
+ 			}
+ 			pos++
+@@ -308,7 +348,11 @@
+ func (md *menuDraw) item(level int, it *platform.MenuItem, marks bool) *node {
+ 	c, d := md.c, md.d
+ 	t := c.theme
+-	row := coreRow(c).AlignItems(Center).Gap(t.Space(2)).Padding(t.Space(1.5), t.Space(2)).Radius(t.Radius).Shrink(0)
++	look := PopoverMenuLook
++	row := coreRow(c).AlignItems(Center).Gap(t.Space(2)).Padding(t.Space(1.5), t.Space(2)).Radius(look.size(look.ItemRadius, t.Radius)).Shrink(0)
++	if look.ItemHeight > 0 {
++		row.MinHeight(look.ItemHeight).Padding(0, t.Space(2))
++	}
+ 	row.Label(it.Label).Disabled(!it.Enabled)
+ 	row.flags |= flagClickable | flagHover
+ 	switch it.Type {
+@@ -326,22 +370,48 @@
+ 	}
+ 	keys := shortcutText(it.Accelerator)
+ 	row.description = keys
+-	color, muted := t.Text, t.TextMuted
++	color, muted := look.color(look.Text, t.Text), look.color(look.TextMuted, t.TextMuted)
++	row.TextColor(color)
+ 	switch hi := d.levels[level].hi == it.ID; {
+ 	case !it.Enabled:
+-		color = t.TextMuted
++		color = muted
+ 		row.TextColor(color)
+-	case hi && open && d.levels[level+1].hi != 0:
++	case hi && open && d.levels[level+1].hi != 0 && look.Highlight == (Color{}):
+ 		// The way to the item highlighted in the submenu.
+ 		row.Background(t.SurfaceHover)
+ 	case hi:
+-		color, muted = t.AccentText, t.AccentText
+-		row.Background(t.Accent).TextColor(color)
++		color = look.color(look.HighlightText, t.AccentText)
++		if look.HighlightText == (Color{}) && look.Highlight == (Color{}) {
++			muted = color
++		}
++		row.Background(look.color(look.Highlight, t.Accent)).TextColor(color)
++		if look.HighlightBorder != (Color{}) {
++			row.Border(1, look.HighlightBorder)
++		}
++	}
++	if !hi(d, level, it) && look.HighlightBorder != (Color{}) {
++		// The same box as the highlighted one's, for the labels not to move.
++		row.Border(1, Color{})
+ 	}
+ 	rtl := row.rtl()
+ 	row.Children(func() {
+-		if marks {
+-			mark := coreBox(c).Size(t.Space(4), t.Space(4)).Shrink(0)
++		if icon := md.icons[it.ID]; icon != nil {
++			side := look.size(look.IconSize, t.Space(4))
++			var e *node
++			switch icon := icon.(type) {
++			case *SVG:
++				e = coreIcon(c, icon).TextColor(color)
++			case ImageSource:
++				e = coreImage(c, icon)
++			}
++			if e != nil {
++				e.Size(side, side).Shrink(0)
++				if !it.Enabled {
++					e.Opacity(0.5)
++				}
++			}
++		} else if marks {
++			mark := coreBox(c).Size(look.size(look.IconSize, t.Space(4)), look.size(look.IconSize, t.Space(4))).Shrink(0)
+ 			if it.Checked {
+ 				radio := it.Type == platform.MenuItemRadio
+ 				mark.Draw(func(p *Painter, r Rect) {
+@@ -392,6 +462,9 @@
+ 	return row
+ }
+ 
++// hi reports whether item it of the menu at level is highlighted.
++func hi(d *drawnMenu, level int, it *platform.MenuItem) bool { return d.levels[level].hi == it.ID }
++
+ // highlight highlights the item at place id of the menu at level, closing
+ // the submenus open in it.
+ func (md *menuDraw) highlight(level, id int) {
