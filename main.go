@@ -48,7 +48,7 @@ func main() {
 		a.win.SetVibrancy(a.vibrancy())
 		a.win.OnClose(a.windowClosing)
 		wd, _ := os.Getwd()
-		a.restoreTabs(launchDir(os.Args[1:], wd))
+		a.restoreTabs(parseLaunch(os.Args[1:], wd))
 		a.updateTitle()
 		mygo.App.SetMenu(a.buildMenu())
 		a.applyTray()
@@ -56,15 +56,12 @@ func main() {
 		a.watchKDE()
 	})
 	// A second launch opens a new tab in the window there is, as
-	// terminals launched from the panel do: in the folder it names
-	// (Dolphin's "Open SiC-tty here"), else like the selected tab.
+	// terminals launched from the panel do: its command (-e), or a shell in
+	// the folder it names (Dolphin's "Open SiC-tty here"), else like the
+	// selected tab.
 	mygo.App.OnSecondInstance(func(args []string, wd string) {
 		a.showWindow()
-		if dir := launchDir(args, wd); dir != "" {
-			a.openTab(store.TabSpec{Kind: store.KindHost, Dir: dir})
-		} else {
-			a.openTabHere()
-		}
+		a.openLaunch(parseLaunch(args, wd))
 	})
 	mygo.App.OnActivate(func(hasVisible bool) {
 		if !hasVisible {

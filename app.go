@@ -194,15 +194,16 @@ func (a *App) tabSpecs() []store.TabSpec {
 }
 
 // restoreTabs opens the tabs of the last run, or one shell on the host,
-// and then, when the launch named a folder (dir), a shell there, selected.
-func (a *App) restoreTabs(dir string) {
+// and then what the launch asks for (parseLaunch), selected: a shell in a
+// folder, or a command.
+func (a *App) restoreTabs(l launch) {
 	if !a.state.NoRestore {
 		for _, s := range a.state.Tabs {
 			a.addTab(s, "", nil)
 		}
 	}
-	if dir != "" {
-		a.openTab(store.TabSpec{Kind: store.KindHost, Dir: dir})
+	if l.dir != "" || l.command != nil {
+		a.openLaunch(l)
 		return
 	}
 	if len(a.tabs) == 0 {
@@ -210,6 +211,22 @@ func (a *App) restoreTabs(dir string) {
 		return
 	}
 	a.selectTab(min(max(a.state.Selected, 0), len(a.tabs)-1))
+}
+
+// openLaunch opens the tab a launch asks for: its command in a tab named
+// after it, which stays once it ends; a shell in its folder; or, asking
+// for neither, a shell like the selected tab's.
+func (a *App) openLaunch(l launch) {
+	switch {
+	case l.command != nil:
+		if t := a.addTab(store.TabSpec{Kind: store.KindHost, Dir: l.dir}, launchLabel(l.command), l.command); t != nil {
+			a.selectTab(len(a.tabs) - 1)
+		}
+	case l.dir != "":
+		a.openTab(store.TabSpec{Kind: store.KindHost, Dir: l.dir})
+	default:
+		a.openTabHere()
+	}
 }
 
 // openTab opens a shell and selects it.
