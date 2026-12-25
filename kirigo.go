@@ -1,6 +1,6 @@
 package main
 
-// The testing edition's windows are kiriGO's (libchiyuki): Kirigami's
+// SiC-tty's windows are kiriGO's (libchiyuki): Kirigami's
 // application window, with the global drawer as the sidebar and a row of
 // pages, in the style the user chose for libchiyuki's apps (Breeze,
 // Darkly, Aurora…), translucent where that style is.
@@ -22,16 +22,7 @@ import (
 
 // newMainWindow makes the main window, a kiriGO app.
 func (a *App) newMainWindow() *mygo.Window {
-	k := &kirigo.App{Title: "SiC-tty", AppID: store.Edition}
-	k.Sidebar = kirigo.Sidebar{Collapsible: true, Collapsed: a.state.SidebarHidden, Footer: a.drawerFooter}
-	k.DrawerWidth = a.sidebarWidth() / kirigo.DefaultUnits.GridUnit
-	a.kpage = &kirigo.Page{Key: "terminal", Bare: true, Content: a.terminalView}
-	k.Pages.ReplaceAll(a.kpage)
-	k.Frame = a.mainFrame
-	k.Overlay = func(c *ui.Context) { a.dialogs(c, paletteFor(c)) }
-	k.Menu = a.buildMenu()
-	a.kmain, a.kCollapsed = k, a.state.SidebarHidden
-	return k.NewWindow(mygo.WindowOptions{
+	return a.mainApp().NewWindow(mygo.WindowOptions{
 		Title:     "SiC-tty",
 		Width:     1100,
 		Height:    720,
@@ -39,6 +30,26 @@ func (a *App) newMainWindow() *mygo.Window {
 		MinHeight: 380,
 		StateKey:  "main",
 	})
+}
+
+// mainApp is the main window's kiriGO app.
+func (a *App) mainApp() *kirigo.App {
+	k := &kirigo.App{Title: "SiC-tty", AppID: store.Edition}
+	// The collapse button goes at the top, after the window's buttons of
+	// KWin's layout (its menu), which stay there while the sidebar is
+	// collapsed to its icons: then as wide as they are (drawerHeader).
+	k.Sidebar = kirigo.Sidebar{
+		Collapsible: true, NoToggle: true, KeepButtons: true, Collapsed: a.state.SidebarHidden,
+		Header: a.drawerHeader, Footer: a.drawerFooter,
+	}
+	k.DrawerWidth = a.sidebarWidth() / kirigo.DefaultUnits.GridUnit
+	a.kpage = &kirigo.Page{Key: "terminal", Bare: true, Content: a.terminalView}
+	k.Pages.ReplaceAll(a.kpage)
+	k.Frame = a.mainFrame
+	k.Overlay = func(c *ui.Context) { a.dialogs(c, paletteFor(c)) }
+	k.Menu = a.buildMenu()
+	a.kmain, a.kCollapsed = k, a.state.SidebarHidden
+	return k
 }
 
 // mainFrame sets the drawer and the page for what the window shows now.
@@ -63,6 +74,11 @@ func (a *App) mainFrame(c *ui.Context) {
 	k.Drawer = a.drawerActions()
 
 	pg := a.kpage
+	// The terminal's background under the header too, one surface: as
+	// opaque as the style's page and the terminal over it would be, so that
+	// the text reads on the glass.
+	op := k.Opacity()
+	pg.Background = paletteFor(c).Card.Alpha(1 - (1-op)*(1-op))
 	pg.Title = "SiC-tty"
 	pg.Actions = pg.Actions[:0]
 	if t := a.selectedTab(); t != nil {
@@ -193,41 +209,69 @@ func (a *App) boxStatus(b distrobox.Box) string {
 	return status
 }
 
+// headButton is the side of the drawer header's buttons.
+const headButton = 30
+
+// drawerHeader is the drawer's top, after the window's buttons of the
+// left side: the button that collapses the sidebar to its icons, or
+// expands it.
+func (a *App) drawerHeader(c *ui.Context, collapsed bool) {
+	icon, label := "sidebar-collapse", locales.ToggleHideSidebar()
+	if collapsed {
+		icon, label = "sidebar-expand", locales.ToggleShowSidebar()
+	}
+	if a.headButton(c, "toggle-sidebar", icon, sidebarIcon, label).Clicked() {
+		a.kmain.Sidebar.Toggle()
+	}
+}
+
+// headButton is a quiet button of the drawer with the theme's icon, else
+// SiC-tty's own, in Plasma's text color.
+func (a *App) headButton(c *ui.Context, key, icon string, own *ui.SVG, label string) ui.Element {
+	p := a.kmain.Palette()
+	b := ui.ButtonBase(c.Key(key)).Size(headButton, headButton).Radius(6).Center().Shrink(0).
+		Label(label).Tooltip(label).Cursor(ui.CursorPointer)
+	switch {
+	case b.Pressed():
+		b.Background(p.Text.Alpha(0.16))
+	case b.Hovered():
+		b.Background(p.Text.Alpha(0.1))
+	}
+	b.Children(func() {
+		svg := kirigo.Icon(icon, 16)
+		if svg == nil {
+			svg = own
+		}
+		ui.Icon(c, svg).Size(16, 16).TextColor(p.Text)
+	})
+	return b
+}
+
 // drawerFooter is the drawer's bottom: the settings, and how many tabs.
 func (a *App) drawerFooter(c *ui.Context, collapsed bool) {
 	p := a.kmain.Palette()
-	ui.Row(c).AlignItems(ui.Center).Gap(2).Children(func() {
-		label := locales.ActionSettings()
-		b := ui.ButtonBase(c.Key("settings")).Size(30, 30).Radius(6).Center().Label(label).Tooltip(label).Cursor(ui.CursorPointer)
-		if b.Hovered() {
-			b.Background(p.Text.Alpha(0.1))
-		}
-		b.Children(func() {
-			if svg := kirigo.Icon("configure", 16); svg != nil {
-				ui.Icon(c, svg).Size(16, 16).TextColor(p.Text)
-			} else {
-				ui.Icon(c, gearIcon).Size(16, 16).TextColor(p.Text)
-			}
-		})
-		if b.Clicked() {
+	// The settings' button sits under the entries' icons, centered on
+	// them, and alone in the middle of the collapsed sidebar.
+	row := ui.Row(c).AlignItems(ui.Center).Gap(kirigo.DefaultUnits.SmallSpacing).Height(headButton)
+	if collapsed {
+		row.Justify(ui.Center).FillWidth()
+	}
+	row.Children(func() {
+		if a.headButton(c, "settings", "configure", gearIcon, locales.ActionSettings()).Clicked() {
 			a.openSettings()
 		}
 		if !collapsed {
 			ui.Spacer(c)
-			ui.Text(c, locales.SidebarTabCount(len(a.tabs))).FontSize(12).TextColor(p.Text.Alpha(0.7)).SingleLine()
+			ui.Text(c, locales.SidebarTabCount(len(a.tabs))).FontSize(12).TextColor(p.Text.Alpha(0.7)).SingleLine().Padding(0, kirigo.DefaultUnits.SmallSpacing)
 		}
 	})
 }
 
-// terminalView is the page's content: the selected tab, on the terminal's
-// own background, as translucent as the style's pages.
+// terminalView is the page's content: the selected tab, on the page's
+// background, the terminal's (mainFrame).
 func (a *App) terminalView(c *ui.Context, pc *kirigo.PageContext) {
 	pal := paletteFor(c)
-	alpha := float32(1)
-	if pc.Style.Translucent() {
-		alpha = max(pc.Style.ViewOpacity, 0.3)
-	}
-	ui.Column(c.Key("terminal-page")).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Background(pal.Card.Alpha(alpha)).Children(func() {
+	ui.Column(c.Key("terminal-page")).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 		a.cardBody(c, pal)
 	})
 }

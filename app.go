@@ -105,11 +105,11 @@ type App struct {
 	kmain, kset *kirigo.App
 	kpage       *kirigo.Page
 	kCollapsed  bool
-	opacityPick        float64
-	sidebarDrag        float32
-	toast              string
-	menuBar            *mygo.Menu
-	boxesClosed        bool // the sidebar's distrobox section is folded
+	opacityPick float64
+	sidebarDrag float32
+	toast       string
+	menuBar     *mygo.Menu
+	boxesClosed bool // the sidebar's distrobox section is folded
 
 	tray     *mygo.Tray
 	quitting bool

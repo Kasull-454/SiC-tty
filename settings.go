@@ -268,7 +268,7 @@ func settingRow(c *ui.Context, pal *palette, label, detail string, control func(
 		// In kiriGO's form: the label beside the control, the detail under
 		// it.
 		f.Row(label, func() {
-			ui.Column(c.Key("row-"+label)).Gap(4).AlignItems(ui.Start).Shrink(1).MinWidth(0).Children(func() {
+			ui.Column(c.Key("row-" + label)).Gap(4).AlignItems(ui.Start).Shrink(1).MinWidth(0).Children(func() {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(control)
 				if detail != "" {
 					ui.Text(c, detail).FontSize(12).TextColor(settingsMuted).LineHeight(1.35)

@@ -1,12 +1,9 @@
-# Spec di SiC-tty Testing per COPR: la versione di prova, dal branch testing,
-# con le finestre di kiriGO (libchiyuki). Si installa accanto a sic-tty:
-# comando sic-tty-testing, sue impostazioni (~/.config/sic-tty-testing, prese
-# da quelle di sic-tty al primo avvio), sua voce nel menu delle applicazioni.
+# Spec di SiC-tty per COPR.
 #
 # Sorgenti:
-#   0  il tag v%%{tag} da GitHub (v0.3.0-testing.1 per 0.3.0~testing.1)
+#   0  il tag v%%{version} da GitHub
 #   1  le dipendenze Go (vendor/), da preparare a ogni release:
-#        go mod vendor && tar czf sic-tty-testing-%%{tag}-vendor.tar.gz vendor
+#        go mod vendor && tar czf sic-tty-%%{version}-vendor.tar.gz vendor
 #      e da caricare fra gli asset della release
 #   2,3  libghostty-vt precompilata da MyGo per amd64 e arm64: è la build
 #      che il plugin terminal di mygo v0.7.3 indica nel suo mygo-plugin.json.
@@ -34,20 +31,18 @@
 # libghostty-vt è privata dell'app: non la offre al sistema.
 %global __provides_exclude_from ^%{_libdir}/%{name}/.*$
 
-Name:           sic-tty-testing
-Version:        0.3.0~testing.1
-# Il tag di GitHub: la versione con "-" dove RPM vuole "~".
-%global tag     0.3.0-testing.1
+Name:           sic-tty
+Version:        0.3.0
 Release:        1%{?dist}
-Summary:        Terminal with side tabs, SSH and distrobox (testing, on kiriGO)
+Summary:        Terminal with side tabs, SSH and distrobox
 
 # SiC-tty e libghostty-vt: MIT; icone dei sistemi (Dashboard Icons): Apache-2.0;
 # dipendenze Go: purego Apache-2.0, golang.org/x/* BSD-3-Clause,
 # go-text/typesetting Unlicense OR BSD-3-Clause.
 License:        MIT AND Apache-2.0 AND BSD-3-Clause AND (Unlicense OR BSD-3-Clause)
 URL:            %{forgeurl}
-Source0:        %{forgeurl}/archive/v%{tag}/%{name}-%{tag}.tar.gz
-Source1:        %{forgeurl}/releases/download/v%{tag}/%{name}-%{tag}-vendor.tar.gz
+Source0:        %{forgeurl}/archive/v%{version}/%{name}-%{version}.tar.gz
+Source1:        %{forgeurl}/releases/download/v%{version}/%{name}-%{version}-vendor.tar.gz
 Source2:        %{ghostty_rel}/libghostty-vt-linux-amd64.so
 Source3:        %{ghostty_rel}/libghostty-vt-linux-arm64.so
 
@@ -75,13 +70,8 @@ sidebar on the left; it keeps saved SSH hosts with a built-in client, lists
 and opens distrobox containers, follows Konsole's colors and font, and ships
 hundreds of color themes.
 
-This is the testing edition: its windows are kiriGO's, libchiyuki's
-Kirigami-like layer, in the style chosen for libchiyuki's apps (Breeze,
-Darkly, Aurora). It installs beside sic-tty, with its own command and
-settings.
-
 %prep
-%autosetup -n SiC-tty-%{tag}
+%autosetup -n SiC-tty-%{version}
 tar xzf %{SOURCE1}
 # due LICENSE diversi: quello delle icone dei sistemi col suo nome
 cp -p assets/os/LICENSE LICENSE.os-icons
@@ -103,19 +93,22 @@ go tool mygo build
 cd build/%{target}
 # L'app intera in una cartella sua: l'eseguibile cerca libghostty-vt,
 # LICENSE e NOTICE.md accanto a sé.
-install -Dm0755 sic-tty-testing  %{buildroot}%{_libdir}/%{name}/sic-tty-testing
+install -Dm0755 sic-tty          %{buildroot}%{_libdir}/%{name}/sic-tty
 install -Dm0755 libghostty-vt.so %{buildroot}%{_libdir}/%{name}/libghostty-vt.so
 install -Dm0644 LICENSE          %{buildroot}%{_libdir}/%{name}/LICENSE
 install -Dm0644 NOTICE.md        %{buildroot}%{_libdir}/%{name}/NOTICE.md
 install -d %{buildroot}%{_bindir}
-ln -s ../%{_lib}/%{name}/sic-tty-testing %{buildroot}%{_bindir}/sic-tty-testing
-desktop-file-install --dir=%{buildroot}%{_datadir}/applications sic-tty-testing.desktop
+ln -s ../%{_lib}/%{name}/sic-tty %{buildroot}%{_bindir}/sic-tty
+desktop-file-install --dir=%{buildroot}%{_datadir}/applications sic-tty.desktop
 cd ../..
 install -Dm0644 assets/icons/icon.svg \
-    %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/sic-tty-testing.svg
+    %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/sic-tty.svg
+# "Apri SiC-tty qui" nel menu contestuale di Dolphin.
+install -Dm0644 packaging/dolphin/sic-tty-here.desktop \
+    %{buildroot}%{_datadir}/kio/servicemenus/sic-tty-here.desktop
 
 %check
-desktop-file-validate %{buildroot}%{_datadir}/applications/sic-tty-testing.desktop
+desktop-file-validate %{buildroot}%{_datadir}/applications/sic-tty.desktop
 export GOTOOLCHAIN=local GOFLAGS=-mod=vendor GOPROXY=off
 export MYGO_GHOSTTY_VT=%{buildroot}%{_libdir}/%{name}/libghostty-vt.so
 go test ./...
@@ -123,12 +116,24 @@ go test ./...
 %files
 %license LICENSE LICENSE.os-icons assets/os/NOTICE.md
 %doc README.md
-%{_bindir}/sic-tty-testing
+%{_bindir}/sic-tty
 %{_libdir}/%{name}/
-%{_datadir}/applications/sic-tty-testing.desktop
-%{_datadir}/icons/hicolor/scalable/apps/sic-tty-testing.svg
+%{_datadir}/applications/sic-tty.desktop
+%{_datadir}/icons/hicolor/scalable/apps/sic-tty.svg
+%dir %{_datadir}/kio
+%dir %{_datadir}/kio/servicemenus
+%{_datadir}/kio/servicemenus/sic-tty-here.desktop
 
 %changelog
-* Fri Dec 25 2026 Kasull-454 - 0.3.0~testing.1-1
-- Prima versione di prova: finestra principale e impostazioni di kiriGO,
-  con cassetto di schede, host SSH e distrobox, nello stile di libchiyuki
+* Fri Dec 25 2026 Kasull-454 - 0.3.0-1
+- Finestre di kiriGO (libchiyuki): barra laterale di schede, host SSH e
+  distrobox, riducibile alle icone, nello stile di Plasma (Breeze, Darkly,
+  Aurora), traslucide dove lo stile lo è
+- Impostazioni nel modulo di kiriGO
+
+* Thu Dec 10 2026 Kasull-454 - 0.2.0-1
+- Voce "Apri SiC-tty qui" nel menu contestuale di Dolphin
+- Opzione --workdir per aprire una scheda in una cartella
+
+* Wed Dec 09 2026 Kasull-454 - 0.1.0-1
+- Prima versione

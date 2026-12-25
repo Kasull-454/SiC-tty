@@ -7,25 +7,18 @@
 
 Un terminale per KDE (e altri desktop Linux) con interfaccia nativa MyGo e l'emulatore di Ghostty (libghostty-vt): schede in una barra laterale espandibile a sinistra, host SSH salvati, distrobox integrato, i colori di Konsole e una vasta scelta di temi.
 
+È basato su [libchiyuki](https://github.com/Kasull-454/libchiyuki) e sul suo kiriGO, l'estensione di MyGo simile a Kirigami, per un'integrazione perfetta in KDE Plasma. Le finestre sono quelle di kiriGO, nello stile scelto per le app libchiyuki (Breeze, Darkly, Aurora: `Style=` di `chiyukiappsrc`, o kiriGO-cfg), e sono traslucide dove lo stile lo è. Prendono i colori dallo schema di Plasma, le icone dal tema, i pulsanti della finestra dalla disposizione di KWin e il menu dell'app dal menu globale.
+
 Nasce da [sshgo](https://github.com/rzh0504/sshgo) (MIT), da cui riprende aspetto, palette, impostazioni e pulsanti della finestra. La copia di riferimento di sshgo è in `../sshgo`.
 
 
-## Versione testing (branch `testing`)
-
-Questa è la versione di prova, **SiC-tty Testing**: le finestre sono di kiriGO, lo strato simil-Kirigami di libchiyuki, nello stile scelto per le app libchiyuki (Breeze, Darkly, Aurora: `Style=` di `chiyukiappsrc`, o kiriGO-cfg), traslucide dove lo stile lo è.
-
-- **Finestra principale:** il cassetto di kiriGO fa da barra laterale, con le schede, gli host SSH e i distrobox; il clic destro su una voce apre il suo menu, il pulsante in fondo la riduce alle icone (anche Ctrl+Maiusc+B), e a finestra stretta si apre sopra il terminale. La pagina è il terminale della scheda scelta, con il suo nome e il "+" nell'intestazione.
-- **Impostazioni:** il cassetto elenca le sezioni, la pagina è il modulo di kiriGO. L'opacità non è un'impostazione di SiC-tty: la decide lo stile.
-- **Accanto a quella stabile:** comando `sic-tty-testing`, sua voce nel menu, impostazioni in `~/.config/sic-tty-testing` (al primo avvio copiate da `~/.config/sic-tty`). Le password degli host sono in comune, nel portachiavi.
-- Pacchetto COPR: `packaging/sic-tty-testing.spec`.
-
 ## Funzioni
 
-- **Schede a sinistra**: ogni scheda mostra il titolo del programma e la cartella corrente; clic destro per duplicare, riavviare, spostare o chiudere. La barra si nasconde con Ctrl+Maiusc+B e si allarga trascinandone il bordo. In alto a sinistra ci sono il pulsante del pannello e quello del menu della finestra di KWin (l'ordine si inverte in Impostazioni → Aspetto); con il pannello aperto, dopo di loro, la puntina lo blocca: resta aperto accanto al terminale, che gli fa spazio, invece di chiudersi quando scegli una scheda.
+- **Schede a sinistra**: la barra laterale è il cassetto di kiriGO. Ogni scheda mostra il titolo del programma e la cartella corrente, e con il clic destro si duplica, si riavvia, si sposta o si chiude. In alto ci sono il pulsante del menu della finestra di KWin e quello che riduce la barra alle icone (anche Ctrl+Maiusc+B). Da ridotta le voci restano alte e i titoli delle sezioni restano. In fondo c'è il pulsante delle impostazioni. A finestra stretta il cassetto si apre sopra il terminale. Il terminale della scheda scelta ha nell'intestazione il suo nome e il "+".
 - **SSH**: host salvati nella sezione SSH della barra (icona del sistema, indirizzo, pallino se connesso); un clic apre una scheda connessa. Client SSH integrato, ripreso da sshgo: password, chiave privata (con passphrase) o agent SSH; password e passphrase nel portachiavi di sistema; chiavi degli host fidate in `~/.config/sic-tty/known_hosts`, con richiesta di conferma per una chiave nuova o cambiata. Al primo avvio SiC-tty riprende gli host di sshgo, le loro password salvate e le chiavi fidate. Le schede SSH riaperte all'avvio si connettono quando le selezioni.
 - **Distrobox**: elenco dei container con stato (fermo, in avvio, in esecuzione) e icona del sistema; un clic apre una shell nel container, nella cartella della scheda attuale. Dal menu "+" o dalla sezione Distrobox: nuovo distrobox (nome e immagine, la creazione gira in una scheda), ferma, rimuovi. Opzione per fermare un distrobox quando si chiude la sua ultima scheda.
 - **Colori** (Impostazioni → Aspetto): "Segui Konsole" prende lo schema del profilo di Konsole scelto; "Tema" apre la galleria con gli 8 temi di sshgo, tutti gli schemi `.colorscheme` di Konsole trovati e gli oltre 600 temi di Ghostty con ricerca. Con un tema di Konsole o Ghostty l'aspetto chiaro/scuro segue il tema.
-- **Trasparenza** (Impostazioni → Aspetto → Opacità delle finestre): sotto il 100% le finestre diventano traslucide e KWin le sfoca dietro, con la stessa forza dell'effetto Sfocatura di KWin usata da Plasma e da kiriGO (pacchetto `glass` di libchiyuki). Se l'effetto è spento, l'opacità resta almeno al 90%, perché il testo resti leggibile.
+- **Trasparenza**: la decide lo stile di kiriGO, non un'impostazione di SiC-tty. Dove lo stile è traslucido KWin sfoca dietro le finestre, con la stessa forza dell'effetto Sfocatura che usa Plasma (pacchetto `glass` di libchiyuki).
 - **Shell e profilo** (Impostazioni → Terminale): la shell delle nuove schede sul computer, scelta fra quelle di `/etc/shells` e avviata come shell di login (predefinita: `$SHELL`); il profilo di Konsole da cui vengono i colori di "Segui Konsole" e il carattere di Konsole (predefinito: quello di `konsolerc`).
 - **Carattere di Konsole**: un pulsante copia carattere e dimensione dal profilo di Konsole scelto.
 - **Menu del terminale** (clic destro): disegnato come i menu di Plasma, con i colori dello schema di KDE e le icone del tema: Copia, Copia comando + output, Incolla, Apri cartella con (le applicazioni che aprono cartelle, la predefinita per prima, più "Altra applicazione…"), Seleziona tutto, Pulisci (Ctrl+Maiusc+K), ognuna con la sua scorciatoia.

@@ -1,7 +1,7 @@
 {
-  "name": "SiC-tty Testing",
-  "identifier": "dev.moissanite.sictty.testing",
-  "version": "0.3.0-testing.1",
+  "name": "SiC-tty",
+  "identifier": "dev.moissanite.sictty",
+  "version": "0.3.0",
   "out": "build",
   "icon": "assets/icons/icon.png",
   "resources": [
@@ -13,12 +13,12 @@
     "source": "en"
   },
   "linux": {
-    "comment": "Terminal with side tabs and distrobox (testing, on kiriGO)",
+    "comment": "Terminal with side tabs and distrobox",
     "categories": [
       "System",
       "TerminalEmulator"
     ],
     "webview": false,
-    "command": "sic-tty-testing"
+    "command": "sic-tty"
   }
 }
