@@ -233,5 +233,13 @@
   "shellDefault": "Predefinita ({name})",
   "setProfile": "Profilo di Konsole",
   "setProfileDetail": "Da dove vengono i colori quando segui Konsole, e il carattere di Konsole.",
-  "profileDefault": "Predefinito ({name})"
+  "profileDefault": "Predefinito ({name})",
+  "menuEdit": "Modifica",
+  "menuWindow": "Finestra",
+  "menuQuit": "Esci",
+  "menuFullScreen": "Schermo intero",
+  "menuMinimize": "Riduci a icona",
+  "menuMaximize": "Massimizza",
+  "menuCloseWindow": "Chiudi la finestra",
+  "menuCloseTab": "Chiudi la scheda"
 }

@@ -1,7 +1,7 @@
 diff -ruN
---- a/plugins/terminal/commands.go	1970-01-01 01:00:00.000000000 +0100
-+++ b/plugins/terminal/commands.go	2026-12-13 10:08:30.081676643 +0100
-@@ -0,0 +1,82 @@
+--- a/plugins/terminal/commands.go
++++ b/plugins/terminal/commands.go
+@@ -0,0 +1,115 @@
 +package terminal
 +
 +import (
@@ -84,9 +84,42 @@ diff -ruN
 +	}
 +	return out
 +}
++
++// Selection returns the selected text, "" for none. (SiC-tty's addition
++// to MyGo, for the app's own Copy, as from a menu bar.)
++func (t *Terminal) Selection() string {
++	t.mu.Lock()
++	defer t.mu.Unlock()
++	if t.term == nil {
++		return ""
++	}
++	text, _ := t.term.SelectionText()
++	return text
++}
++
++// SelectAll selects the screen and the scrollback, as ActionSelectAll.
++// (SiC-tty's addition to MyGo.)
++func (t *Terminal) SelectAll() {
++	t.mu.Lock()
++	if t.term != nil {
++		if s, ok := t.term.SelectAll(); ok {
++			t.term.SetSelection(&s)
++		}
++	}
++	t.mu.Unlock()
++	t.redraw()
++}
++
++// AltScreen reports whether a full-screen program shows, whose screen
++// ClearScreen leaves alone. (SiC-tty's addition to MyGo.)
++func (t *Terminal) AltScreen() bool {
++	t.mu.Lock()
++	defer t.mu.Unlock()
++	return t.term != nil && t.term.AltScreen()
++}
 diff -ruN
---- a/plugins/terminal/commands_test.go	1970-01-01 01:00:00.000000000 +0100
-+++ b/plugins/terminal/commands_test.go	2026-12-13 10:08:43.354329173 +0100
+--- a/plugins/terminal/commands_test.go
++++ b/plugins/terminal/commands_test.go
 @@ -0,0 +1,51 @@
 +package terminal
 +
@@ -140,8 +173,8 @@ diff -ruN
 +	}
 +}
 diff -ruN
---- a/plugins/terminal/internal/vt/lib.go	2026-11-23 17:11:39.438665417 +0100
-+++ b/plugins/terminal/internal/vt/lib.go	2026-12-13 10:07:49.213432670 +0100
+--- a/plugins/terminal/internal/vt/lib.go
++++ b/plugins/terminal/internal/vt/lib.go
 @@ -45,7 +45,7 @@
  	fnGestureNew, fnGestureFree, fnGestureReset, fnGestureGet, fnGestureEventNew, fnGestureEventFree,
  	fnGestureEventSet, fnGestureEvent, fnSelectAll uintptr
@@ -187,8 +220,8 @@ diff -ruN
  	arm(&cell.paletteIndex, "BG_COLOR_PALETTE", "index")
  	arm(&cell.r, "BG_COLOR_RGB", "r")
 diff -ruN
---- a/plugins/terminal/internal/vt/semantic.go	1970-01-01 01:00:00.000000000 +0100
-+++ b/plugins/terminal/internal/vt/semantic.go	2026-12-13 10:07:49.213066883 +0100
+--- a/plugins/terminal/internal/vt/semantic.go
++++ b/plugins/terminal/internal/vt/semantic.go
 @@ -0,0 +1,140 @@
 +package vt
 +
@@ -331,8 +364,8 @@ diff -ruN
 +	return s
 +}
 diff -ruN
---- a/plugins/terminal/terminal.go	2026-11-23 17:11:39.445665131 +0100
-+++ b/plugins/terminal/terminal.go	2026-12-13 10:22:46.211873979 +0100
+--- a/plugins/terminal/terminal.go
++++ b/plugins/terminal/terminal.go
 @@ -287,6 +287,15 @@
  	// bring rows back wrong. It is not asked on a full-screen program's
  	// screen, which ActionClearScreen leaves alone.
@@ -350,8 +383,8 @@ diff -ruN
  
  // Clear is what the user clears (Options.OnClear).
 diff -ruN
---- a/plugins/terminal/view.go	2026-11-23 17:11:39.447665050 +0100
-+++ b/plugins/terminal/view.go	2026-12-13 10:22:46.221999661 +0100
+--- a/plugins/terminal/view.go
++++ b/plugins/terminal/view.go
 @@ -44,7 +44,11 @@
  	e.HandleInput(v.input)
  	e.TextCaret(v.caret())
@@ -467,8 +500,8 @@ diff -ruN
  
  // menuItem adds an item of the menu, showing the key bound to its action.
 diff -ruN
---- a/ui/menu.go	2026-11-23 17:11:39.526661824 +0100
-+++ b/ui/menu.go	2026-12-13 10:22:21.000394324 +0100
+--- a/ui/menu.go
++++ b/ui/menu.go
 @@ -147,6 +147,9 @@
  	choice   int
  	label    string
@@ -514,8 +547,8 @@ diff -ruN
  // does the same; the view handles the key itself, as with
  // Context.Shortcut.
 diff -ruN
---- a/ui/popovermenu.go	2026-11-23 17:11:39.532661579 +0100
-+++ b/ui/popovermenu.go	2026-12-13 10:22:21.001115547 +0100
+--- a/ui/popovermenu.go
++++ b/ui/popovermenu.go
 @@ -83,6 +83,42 @@
  	return e
  }

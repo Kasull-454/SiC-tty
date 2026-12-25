@@ -109,7 +109,11 @@ type App struct {
 	sidebarDrag float32
 	toast       string
 	menuBar     *mygo.Menu
-	boxesClosed bool // the sidebar's distrobox section is folded
+	// menuSig is what the menu's Edit showed when refreshMenu built it;
+	// menuCmds, the commands' part of it, listed at menuCmdsAt.
+	menuSig, menuCmds string
+	menuCmdsAt        time.Time
+	boxesClosed       bool // the sidebar's distrobox section is folded
 
 	tray     *mygo.Tray
 	quitting bool

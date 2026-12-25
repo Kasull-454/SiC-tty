@@ -80,3 +80,36 @@ func (t *Terminal) Commands(n int) []Command {
 	}
 	return out
 }
+
+// Selection returns the selected text, "" for none. (SiC-tty's addition
+// to MyGo, for the app's own Copy, as from a menu bar.)
+func (t *Terminal) Selection() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.term == nil {
+		return ""
+	}
+	text, _ := t.term.SelectionText()
+	return text
+}
+
+// SelectAll selects the screen and the scrollback, as ActionSelectAll.
+// (SiC-tty's addition to MyGo.)
+func (t *Terminal) SelectAll() {
+	t.mu.Lock()
+	if t.term != nil {
+		if s, ok := t.term.SelectAll(); ok {
+			t.term.SetSelection(&s)
+		}
+	}
+	t.mu.Unlock()
+	t.redraw()
+}
+
+// AltScreen reports whether a full-screen program shows, whose screen
+// ClearScreen leaves alone. (SiC-tty's addition to MyGo.)
+func (t *Terminal) AltScreen() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.term != nil && t.term.AltScreen()
+}

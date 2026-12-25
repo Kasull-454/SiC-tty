@@ -233,5 +233,13 @@
   "shellDefault": "Default ({name})",
   "setProfile": "Konsole Profile",
   "setProfileDetail": "Where the colors come from when following Konsole, and Konsole’s font.",
-  "profileDefault": "Default ({name})"
+  "profileDefault": "Default ({name})",
+  "menuEdit": "Edit",
+  "menuWindow": "Window",
+  "menuQuit": "Quit",
+  "menuFullScreen": "Full Screen",
+  "menuMinimize": "Minimize",
+  "menuMaximize": "Maximize",
+  "menuCloseWindow": "Close Window",
+  "menuCloseTab": "Close Tab"
 }

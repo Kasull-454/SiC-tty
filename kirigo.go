@@ -72,6 +72,7 @@ func (a *App) mainFrame(c *ui.Context) {
 	}
 	a.kCollapsed = a.state.SidebarHidden
 	k.Drawer = a.drawerActions()
+	a.refreshMenu()
 
 	pg := a.kpage
 	// The terminal's background under the header too, one surface: as

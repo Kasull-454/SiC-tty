@@ -89,30 +89,3 @@ func main() {
 		log.Fatal(err)
 	}
 }
-
-func (a *App) buildMenu() *mygo.Menu {
-	file := []*mygo.MenuItem{
-		{Label: locales.ActionNewTab(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openTabHere() }},
-		{Label: locales.ActionCreateBox(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openCreateBox() }},
-		mygo.Separator(),
-		{Label: locales.ActionSettings(), Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) {
-			a.openSettings()
-		}},
-	}
-	view := []*mygo.MenuItem{
-		{ID: "sidebar", Label: a.sidebarMenuLabel(), Click: func(*mygo.MenuItem, *mygo.Window) {
-			a.toggleSidebar()
-		}},
-		mygo.Separator(),
-		{Role: mygo.RoleToggleFullScreen},
-	}
-	m := mygo.NewMenu([]*mygo.MenuItem{
-		{Role: mygo.RoleAppMenu},
-		{Label: locales.MenuFile(), Submenu: file},
-		{Role: mygo.RoleEditMenu},
-		{Label: locales.MenuView(), Submenu: view},
-		{Role: mygo.RoleWindowMenu},
-	})
-	a.menuBar = m
-	return m
-}

@@ -2378,3 +2378,83 @@ func ProfileDefault(name string) string { return In(i18n.Locale()).ProfileDefaul
 func (msgs Messages) ProfileDefault(name string) string {
 	return Catalog.Format(msgs.locale, "profileDefault", map[string]any{"name": name})
 }
+
+// MenuEdit says "Edit"
+// in the language the app shows.
+func MenuEdit() string { return In(i18n.Locale()).MenuEdit() }
+
+// MenuEdit says "Edit"
+// in the language of msgs.
+func (msgs Messages) MenuEdit() string {
+	return Catalog.Format(msgs.locale, "menuEdit", nil)
+}
+
+// MenuWindow says "Window"
+// in the language the app shows.
+func MenuWindow() string { return In(i18n.Locale()).MenuWindow() }
+
+// MenuWindow says "Window"
+// in the language of msgs.
+func (msgs Messages) MenuWindow() string {
+	return Catalog.Format(msgs.locale, "menuWindow", nil)
+}
+
+// MenuQuit says "Quit"
+// in the language the app shows.
+func MenuQuit() string { return In(i18n.Locale()).MenuQuit() }
+
+// MenuQuit says "Quit"
+// in the language of msgs.
+func (msgs Messages) MenuQuit() string {
+	return Catalog.Format(msgs.locale, "menuQuit", nil)
+}
+
+// MenuFullScreen says "Full Screen"
+// in the language the app shows.
+func MenuFullScreen() string { return In(i18n.Locale()).MenuFullScreen() }
+
+// MenuFullScreen says "Full Screen"
+// in the language of msgs.
+func (msgs Messages) MenuFullScreen() string {
+	return Catalog.Format(msgs.locale, "menuFullScreen", nil)
+}
+
+// MenuMinimize says "Minimize"
+// in the language the app shows.
+func MenuMinimize() string { return In(i18n.Locale()).MenuMinimize() }
+
+// MenuMinimize says "Minimize"
+// in the language of msgs.
+func (msgs Messages) MenuMinimize() string {
+	return Catalog.Format(msgs.locale, "menuMinimize", nil)
+}
+
+// MenuMaximize says "Maximize"
+// in the language the app shows.
+func MenuMaximize() string { return In(i18n.Locale()).MenuMaximize() }
+
+// MenuMaximize says "Maximize"
+// in the language of msgs.
+func (msgs Messages) MenuMaximize() string {
+	return Catalog.Format(msgs.locale, "menuMaximize", nil)
+}
+
+// MenuCloseWindow says "Close Window"
+// in the language the app shows.
+func MenuCloseWindow() string { return In(i18n.Locale()).MenuCloseWindow() }
+
+// MenuCloseWindow says "Close Window"
+// in the language of msgs.
+func (msgs Messages) MenuCloseWindow() string {
+	return Catalog.Format(msgs.locale, "menuCloseWindow", nil)
+}
+
+// MenuCloseTab says "Close Tab"
+// in the language the app shows.
+func MenuCloseTab() string { return In(i18n.Locale()).MenuCloseTab() }
+
+// MenuCloseTab says "Close Tab"
+// in the language of msgs.
+func (msgs Messages) MenuCloseTab() string {
+	return Catalog.Format(msgs.locale, "menuCloseTab", nil)
+}
