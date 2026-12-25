@@ -9,9 +9,6 @@ func icon(shapes string) *ui.SVG {
 	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">` + shapes + `</svg>`))
 }
 
-// windowMenuIcon is three lines, of the button opening KWin's window menu.
-var windowMenuIcon = icon(`<path d="M3 4.5h10M3 8h10M3 11.5h10"/>`)
-
 // pinIcon and pinnedIcon are a push pin, of the button that keeps the
 // sidebar open (SidebarPinned): drawn, and filled once pinned.
 var (

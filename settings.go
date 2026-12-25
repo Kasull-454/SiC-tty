@@ -17,7 +17,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/Kasull-454/libchiyuki/controls"
-	"github.com/Kasull-454/libchiyuki/kde"
 
 	"sictty/internal/konsole"
 	"sictty/internal/store"
@@ -84,7 +83,6 @@ type settingsValues struct {
 	stopBoxes         bool
 	shell             string
 	konsoleProfile    string
-	headerOrder       string
 	opacity           int
 }
 
@@ -94,7 +92,7 @@ func valuesOf(s store.State) settingsValues {
 		fontSize: s.FontSize, cursor: s.Cursor, noBlink: s.NoBlink, language: s.Language,
 		noVibrancy: s.NoVibrancy, windowButtons: s.WindowButtons, closeBehavior: s.CloseBehavior,
 		noRestore: s.NoRestore, stopBoxes: s.StopBoxes, shell: s.Shell, konsoleProfile: s.KonsoleProfile,
-		headerOrder: s.HeaderOrder, opacity: s.Opacity,
+		opacity: s.Opacity,
 	}
 }
 
@@ -177,7 +175,7 @@ func (a *App) settingsView(c *ui.Context) {
 				card.Children(func() {
 					page := a.currentSettingsPage()
 					bar := a.bar(pal, a.setWin)
-					ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, bar.RightPad(10), 0, bar.LeftPad(24)).DragWindow().Children(func() {
+					bar.Header(c, 24, 10).Children(func() {
 						bar.Left(c)
 						ui.Text(c, page.title()).FontSize(15).FontWeight(650).TextColor(pal.Text)
 						ui.Spacer(c)
@@ -385,15 +383,6 @@ func (a *App) appearancePage(c *ui.Context, pal *palette) {
 				}
 				segmented(c, "window-buttons", &a.state.WindowButtons,
 					[]string{"s", "m", "l", "xl"}, []string{"S", "M", "L", "XL"})
-			})
-		}
-		if kde.IsPlasma() {
-			settingRow(c, pal, locales.SetHeaderOrder(), locales.SetHeaderOrderDetail(), func() {
-				if a.state.HeaderOrder != "menu" {
-					a.state.HeaderOrder = ""
-				}
-				segmented(c, "header-order", &a.state.HeaderOrder,
-					[]string{"", "menu"}, []string{locales.HeaderOrderSidebar(), locales.HeaderOrderMenu()})
 			})
 		}
 	})

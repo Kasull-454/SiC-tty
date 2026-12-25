@@ -5,7 +5,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/Kasull-454/libchiyuki/kde"
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
@@ -478,32 +477,13 @@ func (a *App) sidebarFooter(c *ui.Context, pal *palette) {
 }
 
 // leadButtons are the first buttons of the header, or of the open
-// sidebar's: the one opening or closing the sidebar, and KWin's window
-// menu after it, or before it as the settings ask (HeaderOrder).
+// sidebar's: the one opening or closing the sidebar. KWin's window menu
+// has no button: a right click on the header opens it, as on a title bar.
 func (a *App) leadButtons(c *ui.Context, pal *palette, key string, open bool) {
-	toggle := func() {
-		if open {
-			plainIconButton(c, key+"-hide-sidebar", sidebarIcon, locales.ToggleHideSidebar(), pal, a.toggleSidebar)
-		} else {
-			plainIconButton(c, key+"-show-sidebar", sidebarIcon, locales.ToggleShowSidebar(), pal, a.toggleSidebar)
-		}
-	}
-	menu := func() {
-		if !kde.IsPlasma() {
-			return // only KWin has the menu
-		}
-		label := windowLabels().WindowMenu
-		b := quietIconButton(c, key+"-window-menu", windowMenuIcon, label, pal).Tooltip(label)
-		if b.Clicked() {
-			kde.InvokeKWin(kde.ActionWindowMenu)
-		}
-	}
-	if a.state.HeaderOrder == "menu" {
-		menu()
-		toggle()
+	if open {
+		plainIconButton(c, key+"-hide-sidebar", sidebarIcon, locales.ToggleHideSidebar(), pal, a.toggleSidebar)
 	} else {
-		toggle()
-		menu()
+		plainIconButton(c, key+"-show-sidebar", sidebarIcon, locales.ToggleShowSidebar(), pal, a.toggleSidebar)
 	}
 }
 
@@ -544,7 +524,8 @@ func (a *App) card(c *ui.Context, pal *palette) {
 	if a.state.SidebarHidden {
 		lead = bar.LeftPad(headerLead)
 	}
-	ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, bar.RightPad(10), 0, lead).Gap(2).DragWindow().Children(func() {
+	// A right click on the header opens KWin's window menu, as on a title bar.
+	bar.TitleBar(ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, bar.RightPad(10), 0, lead).Gap(2)).Children(func() {
 		if a.state.SidebarHidden {
 			bar.Left(c)
 		}

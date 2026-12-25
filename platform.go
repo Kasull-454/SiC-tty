@@ -6,7 +6,6 @@ import (
 
 	"github.com/Kasull-454/libchiyuki/controls"
 	"github.com/Kasull-454/libchiyuki/glass"
-	"github.com/Kasull-454/libchiyuki/kde"
 
 	"sictty/locales"
 )
@@ -116,23 +115,7 @@ func (a *App) bar(pal *palette, w *mygo.Window) *controls.Bar {
 	if w != nil { // not a nil *mygo.Window in the interface
 		b.Window = w
 	}
-	// The window menu has its place among the header's first buttons
-	// (leadButtons), not where KWin's layout puts it.
-	l := kde.Current().Layout
-	l.Left, l.Right = withoutMenu(l.Left), withoutMenu(l.Right)
-	b.Layout = &l
 	return b
-}
-
-// withoutMenu returns buttons without the window menu.
-func withoutMenu(buttons []kde.Button) []kde.Button {
-	var out []kde.Button
-	for _, b := range buttons {
-		if b != kde.Menu {
-			out = append(out, b)
-		}
-	}
-	return out
 }
 
 // windowLabels are the buttons' tooltips: SiC-tty's own translations, and

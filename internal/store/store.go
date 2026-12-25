@@ -34,9 +34,6 @@ type State struct {
 	// SidebarPinned keeps the sidebar open over the terminal, which makes
 	// room for it, rather than closing it once a tab is chosen.
 	SidebarPinned bool `json:"sidebarPinned,omitempty"`
-	// HeaderOrder is the order of the first buttons at the header's left:
-	// "" the sidebar's then the window menu, "menu" the other way round.
-	HeaderOrder string `json:"headerOrder,omitempty"`
 	// Opacity is how opaque the windows are, in percent: below 100 they
 	// are translucent, and KWin blurs behind them. 0 is 100.
 	Opacity int `json:"opacity,omitempty"`
