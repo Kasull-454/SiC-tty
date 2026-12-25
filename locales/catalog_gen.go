@@ -861,6 +861,36 @@ func (msgs Messages) LanguageSystem() string {
 	return Catalog.Format(msgs.locale, "languageSystem", nil)
 }
 
+// SetOpacity says "Window Opacity"
+// in the language the app shows.
+func SetOpacity() string { return In(i18n.Locale()).SetOpacity() }
+
+// SetOpacity says "Window Opacity"
+// in the language of msgs.
+func (msgs Messages) SetOpacity() string {
+	return Catalog.Format(msgs.locale, "setOpacity", nil)
+}
+
+// SetOpacityDetail says "Below 100% the windows are translucent and KWin blurs behind them, as Plasma's panels"
+// in the language the app shows.
+func SetOpacityDetail() string { return In(i18n.Locale()).SetOpacityDetail() }
+
+// SetOpacityDetail says "Below 100% the windows are translucent and KWin blurs behind them, as Plasma's panels"
+// in the language of msgs.
+func (msgs Messages) SetOpacityDetail() string {
+	return Catalog.Format(msgs.locale, "setOpacityDetail", nil)
+}
+
+// SetOpacityNoBlur says "KWin does not blur: its Blur effect is off, so the opacity stays at 90% or more"
+// in the language the app shows.
+func SetOpacityNoBlur() string { return In(i18n.Locale()).SetOpacityNoBlur() }
+
+// SetOpacityNoBlur says "KWin does not blur: its Blur effect is off, so the opacity stays at 90% or more"
+// in the language of msgs.
+func (msgs Messages) SetOpacityNoBlur() string {
+	return Catalog.Format(msgs.locale, "setOpacityNoBlur", nil)
+}
+
 // SetVibrancy says "Frosted Sidebar"
 // in the language the app shows.
 func SetVibrancy() string { return In(i18n.Locale()).SetVibrancy() }

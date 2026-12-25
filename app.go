@@ -14,6 +14,8 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/Kasull-454/libchiyuki/glass"
+
 	"sictty/internal/distrobox"
 	kh "sictty/internal/knownhosts"
 	"sictty/internal/konsole"
@@ -92,12 +94,16 @@ type App struct {
 
 	// winSquare and setSquare are set while the main window and the
 	// settings fill the screen or are maximized: their corners are square.
-	winSquare   bool
-	setSquare   bool
-	sidebarDrag float32
-	toast       string
-	menuBar     *mygo.Menu
-	boxesClosed bool // the sidebar's distrobox section is folded
+	winSquare bool
+	setSquare bool
+	// winGlass and setGlass are the main window and the settings, as glass
+	// windows (newWindow); opacityPick is the settings' slider.
+	winGlass, setGlass *glass.Window
+	opacityPick        float64
+	sidebarDrag        float32
+	toast              string
+	menuBar            *mygo.Menu
+	boxesClosed        bool // the sidebar's distrobox section is folded
 
 	tray     *mygo.Tray
 	quitting bool
@@ -735,19 +741,4 @@ func (a *App) tabByID(id int) *tab {
 		return a.tabs[i]
 	}
 	return nil
-}
-
-// trackSquare keeps *square set while a window is maximized or in full
-// screen, when the view draws it with square corners.
-func trackSquare(w *mygo.Window, square *bool) {
-	set := func(v bool) func() {
-		return func() {
-			*square = v
-			w.Invalidate()
-		}
-	}
-	w.OnMaximize(set(true))
-	w.OnEnterFullScreen(set(true))
-	w.OnUnmaximize(func() { *square = w.IsFullScreen(); w.Invalidate() })
-	w.OnLeaveFullScreen(func() { *square = w.IsMaximized(); w.Invalidate() })
 }

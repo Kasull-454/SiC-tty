@@ -190,13 +190,13 @@ func secretField(c *ui.Context, key, label, placeholder string, value *string, p
 // a title and a line under it.
 func dialogIcon(c *ui.Context, pal *palette, svg *ui.SVG, title, detail string, titleColor ui.Color) {
 	ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-		ui.Box(c).Size(30, 30).Radius(9).Center().Background(pal.chip).Shrink(0).Children(func() {
-			ui.Icon(c, svg).Size(16, 16).TextColor(pal.textMuted)
+		ui.Box(c).Size(30, 30).Radius(9).Center().Background(pal.Chip).Shrink(0).Children(func() {
+			ui.Icon(c, svg).Size(16, 16).TextColor(pal.TextMuted)
 		})
 		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
 			ui.Text(c, title).FontSize(15).FontWeight(650).TextColor(titleColor)
 			if detail != "" {
-				ui.Text(c, detail).FontSize(12.5).TextColor(pal.textMuted).SingleLine().Ellipsis("…")
+				ui.Text(c, detail).FontSize(12.5).TextColor(pal.TextMuted).SingleLine().Ellipsis("…")
 			}
 		})
 	})
@@ -209,12 +209,12 @@ func (a *App) editorView(c *ui.Context, pal *palette) {
 	}
 	submit := 0
 	ui.DialogBase(c.Key("editor"), &ed.open, func(backdrop, panel ui.Element) {
-		backdrop.Background(pal.overlay)
+		backdrop.Background(pal.Overlay)
 		title := locales.EditorAddTitle()
 		if ed.id != "" {
 			title = locales.EditorEditTitle()
 		}
-		floating(panel.Width(460).Padding(22).Gap(14).Radius(14).Background(pal.popover), pal).Label(title)
+		floating(panel.Width(460).Padding(22).Gap(14).Radius(14).Background(pal.Popover), pal).Label(title)
 		dialogHead(c, pal, title, "")
 		var inputs []ui.Element
 		field := func(e ui.Element) ui.Element { inputs = append(inputs, e); return e }
@@ -223,7 +223,7 @@ func (a *App) editorView(c *ui.Context, pal *palette) {
 				field(formField(c, "name", locales.FieldName(), locales.PlaceholderName(), &ed.name, pal)).AutoFocus()
 			})
 			ui.Column(c).Width(170).Shrink(0).Gap(5).Children(func() {
-				ui.Text(c, locales.FieldOS()).FontSize(12).FontWeight(550).TextColor(pal.textMuted).Margin(0, 0, 2, 0)
+				ui.Text(c, locales.FieldOS()).FontSize(12).FontWeight(550).TextColor(pal.TextMuted).Margin(0, 0, 2, 0)
 				if ui.Combobox(c.Key("os-"+ed.id), &ed.osName, osNames()).Height(32).Width(170).
 					Label(locales.FieldOS()).Changed() {
 					ed.os = osKindByName(ed.osName).id
@@ -242,7 +242,7 @@ func (a *App) editorView(c *ui.Context, pal *palette) {
 			field(formField(c, "user", locales.FieldUser(), locales.PlaceholderUser(), &ed.user, pal))
 		})
 		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.FieldAuth()).FontSize(12).FontWeight(550).TextColor(pal.textMuted)
+			ui.Text(c, locales.FieldAuth()).FontSize(12).FontWeight(550).TextColor(pal.TextMuted)
 			segmented(c, "auth-"+ed.id, &ed.auth,
 				[]string{store.AuthPassword, store.AuthKey, store.AuthAgent},
 				[]string{locales.AuthPassword(), locales.AuthKey(), locales.AuthAgent()})
@@ -264,7 +264,7 @@ func (a *App) editorView(c *ui.Context, pal *palette) {
 			})
 			ui.Checkbox(c, &ed.saveKeyPass, locales.PassphraseSaveLabel())
 		case store.AuthAgent:
-			ui.Text(c, locales.AgentHint()).FontSize(12).TextColor(pal.textMuted).LineHeight(1.4)
+			ui.Text(c, locales.AgentHint()).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.4)
 		default:
 			ui.Column(c).Gap(5).Children(func() {
 				placeholder := ""
@@ -276,7 +276,7 @@ func (a *App) editorView(c *ui.Context, pal *palette) {
 			ui.Checkbox(c, &ed.save, locales.PasswordSaveLabel())
 		}
 		if ed.err != "" {
-			ui.Text(c, ed.err).FontSize(12.5).TextColor(pal.danger).LineHeight(1.35)
+			ui.Text(c, ed.err).FontSize(12.5).TextColor(pal.Danger).LineHeight(1.35)
 		}
 		ui.Row(c).Gap(8).Justify(ui.End).Margin(6, 0, 0, 0).Children(func() {
 			if button(c, "cancel", locales.ActionCancel(), "esc", false, pal) || c.Shortcut(0, ui.KeyEscape) {
@@ -438,17 +438,17 @@ func (a *App) passwordView(c *ui.Context, pal *palette) {
 	}
 	submit := false
 	ui.DialogBase(c.Key("password"), &p.open, func(backdrop, panel ui.Element) {
-		backdrop.Background(pal.overlay)
+		backdrop.Background(pal.Overlay)
 		title := locales.PasswordTitle(p.host.Name)
-		floating(panel.Width(400).Padding(22).Gap(12).Radius(14).Background(pal.popover), pal).Label(title)
-		dialogIcon(c, pal, lockIcon, title, p.host.Address(), pal.text)
+		floating(panel.Width(400).Padding(22).Gap(12).Radius(14).Background(pal.Popover), pal).Label(title)
+		dialogIcon(c, pal, lockIcon, title, p.host.Address(), pal.Text)
 		in := ui.TextInputBase(c.Key("password"), &p.password).Height(32).Padding(0, 10).Radius(8).FontSize(13.5).
-			TextColor(pal.text).Password().AutoFocus().Label(locales.FieldPassword()).Placeholder(locales.FieldPassword())
+			TextColor(pal.Text).Password().AutoFocus().Label(locales.FieldPassword()).Placeholder(locales.FieldPassword())
 		fieldFace(in, pal)
 		focusEdge(in, in.Focused(), pal)
 		ui.Checkbox(c, &p.save, locales.PasswordSaveLabel())
 		if p.err != "" {
-			ui.Text(c, p.err).FontSize(12.5).TextColor(pal.danger)
+			ui.Text(c, p.err).FontSize(12.5).TextColor(pal.Danger)
 		}
 		ui.Row(c).Gap(8).Justify(ui.End).Margin(4, 0, 0, 0).Children(func() {
 			if button(c, "cancel", locales.ActionCancel(), "esc", false, pal) || c.Shortcut(0, ui.KeyEscape) {
@@ -497,17 +497,17 @@ func (a *App) keyPassView(c *ui.Context, pal *palette) {
 	}
 	submit := false
 	ui.DialogBase(c.Key("key-passphrase"), &p.open, func(backdrop, panel ui.Element) {
-		backdrop.Background(pal.overlay)
+		backdrop.Background(pal.Overlay)
 		title := locales.KeyPassphraseTitle(p.host.Name)
-		floating(panel.Width(420).Padding(22).Gap(12).Radius(14).Background(pal.popover), pal).Label(title)
-		dialogIcon(c, pal, keyIcon, title, sshkey.Expand(p.host.KeyPath), pal.text)
+		floating(panel.Width(420).Padding(22).Gap(12).Radius(14).Background(pal.Popover), pal).Label(title)
+		dialogIcon(c, pal, keyIcon, title, sshkey.Expand(p.host.KeyPath), pal.Text)
 		in := ui.TextInputBase(c.Key("key-passphrase"), &p.passphrase).Height(32).Padding(0, 10).Radius(8).FontSize(13.5).
-			TextColor(pal.text).Password().AutoFocus().Label(locales.FieldPassphrase()).Placeholder(locales.FieldPassphrase())
+			TextColor(pal.Text).Password().AutoFocus().Label(locales.FieldPassphrase()).Placeholder(locales.FieldPassphrase())
 		fieldFace(in, pal)
 		focusEdge(in, in.Focused(), pal)
 		ui.Checkbox(c, &p.save, locales.PassphraseSaveLabel())
 		if p.err != "" {
-			ui.Text(c, p.err).FontSize(12.5).TextColor(pal.danger).LineHeight(1.35)
+			ui.Text(c, p.err).FontSize(12.5).TextColor(pal.Danger).LineHeight(1.35)
 		}
 		ui.Row(c).Gap(8).Justify(ui.End).Margin(4, 0, 0, 0).Children(func() {
 			if button(c, "cancel", locales.ActionCancel(), "esc", false, pal) || c.Shortcut(0, ui.KeyEscape) {
@@ -563,15 +563,15 @@ func (a *App) hostKeyView(c *ui.Context, pal *palette) {
 	}
 	trust := false
 	ui.DialogBase(c.Key("host-key"), &hk.open, func(backdrop, panel ui.Element) {
-		backdrop.Background(pal.overlay)
+		backdrop.Background(pal.Overlay)
 		changed := len(hk.known) > 0
-		title, detail, titleColor := locales.HostKeyTitle(), locales.HostKeyDetail(hk.host.Name), pal.text
+		title, detail, titleColor := locales.HostKeyTitle(), locales.HostKeyDetail(hk.host.Name), pal.Text
 		if changed {
-			title, detail, titleColor = locales.HostKeyChangedTitle(), locales.HostKeyChangedDetail(hk.addr), pal.danger
+			title, detail, titleColor = locales.HostKeyChangedTitle(), locales.HostKeyChangedDetail(hk.addr), pal.Danger
 		}
-		floating(panel.Width(480).Padding(22).Gap(12).Radius(14).Background(pal.popover), pal).Label(title)
+		floating(panel.Width(480).Padding(22).Gap(12).Radius(14).Background(pal.Popover), pal).Label(title)
 		dialogIcon(c, pal, shieldIcon, title, hk.addr, titleColor)
-		ui.Text(c, detail).FontSize(13).TextColor(pal.textMuted).LineHeight(1.45).Selectable()
+		ui.Text(c, detail).FontSize(13).TextColor(pal.TextMuted).LineHeight(1.45).Selectable()
 		if changed {
 			keys := make([]string, len(hk.known))
 			for i, key := range hk.known {
@@ -579,14 +579,14 @@ func (a *App) hostKeyView(c *ui.Context, pal *palette) {
 			}
 			ui.Column(c).Padding(10, 12).Gap(4).Radius(8).Background(pal.attnSoft).Children(func() {
 				ui.Text(c, locales.HostKeyOldKeys(strings.Join(keys, "\n"))).FontSize(12).Font("monospace").
-					TextColor(pal.text).LineHeight(1.4).Selectable()
+					TextColor(pal.Text).LineHeight(1.4).Selectable()
 			})
 		}
-		ui.Column(c).Padding(10, 12).Radius(8).Background(pal.chip).Children(func() {
-			ui.Text(c, knownhosts.Fingerprint(hk.key)).FontSize(12).Font("monospace").TextColor(pal.text).
+		ui.Column(c).Padding(10, 12).Radius(8).Background(pal.Chip).Children(func() {
+			ui.Text(c, knownhosts.Fingerprint(hk.key)).FontSize(12).Font("monospace").TextColor(pal.Text).
 				LineHeight(1.4).Selectable()
 		})
-		ui.Text(c, locales.HostKeyTrustHint()).FontSize(12).TextColor(pal.textFaint).LineHeight(1.35)
+		ui.Text(c, locales.HostKeyTrustHint()).FontSize(12).TextColor(pal.TextFaint).LineHeight(1.35)
 		ui.Row(c).Gap(8).Justify(ui.End).Margin(4, 0, 0, 0).Children(func() {
 			if button(c, "cancel", locales.ActionCancel(), "esc", false, pal) || c.Shortcut(0, ui.KeyEscape) {
 				hk.open = false
@@ -615,9 +615,9 @@ func (a *App) deleteHostView(c *ui.Context, pal *palette) {
 	}
 	confirm := false
 	ui.DialogBase(c.Key("delete-host"), &ds.open, func(backdrop, panel ui.Element) {
-		backdrop.Background(pal.overlay)
+		backdrop.Background(pal.Overlay)
 		title := locales.DeleteHostTitle(ds.host.Name)
-		floating(panel.Width(420).Padding(22).Gap(14).Radius(14).Background(pal.popover), pal).Label(title)
+		floating(panel.Width(420).Padding(22).Gap(14).Radius(14).Background(pal.Popover), pal).Label(title)
 		detail := locales.DeleteHostDetail()
 		if n, _ := a.hostTabs(ds.host.ID); n > 0 {
 			detail += "\n\n" + locales.DeleteHostOpenTabs(n)

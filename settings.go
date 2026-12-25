@@ -2,8 +2,10 @@ package main
 
 import (
 	_ "embed"
+	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -83,6 +85,7 @@ type settingsValues struct {
 	shell             string
 	konsoleProfile    string
 	headerOrder       string
+	opacity           int
 }
 
 func valuesOf(s store.State) settingsValues {
@@ -91,7 +94,7 @@ func valuesOf(s store.State) settingsValues {
 		fontSize: s.FontSize, cursor: s.Cursor, noBlink: s.NoBlink, language: s.Language,
 		noVibrancy: s.NoVibrancy, windowButtons: s.WindowButtons, closeBehavior: s.CloseBehavior,
 		noRestore: s.NoRestore, stopBoxes: s.StopBoxes, shell: s.Shell, konsoleProfile: s.KonsoleProfile,
-		headerOrder: s.HeaderOrder,
+		headerOrder: s.HeaderOrder, opacity: s.Opacity,
 	}
 }
 
@@ -121,7 +124,7 @@ func (a *App) openSettings() {
 		a.ghosttyPick = strings.TrimPrefix(a.state.Theme, ghosttyPrefix)
 	}
 	forgetExternalThemes()
-	a.setWin = newWindow(mygo.WindowOptions{
+	a.setGlass = newWindow(mygo.WindowOptions{
 		Title:     locales.SettingsTitle(),
 		Width:     920,
 		Height:    680,
@@ -129,11 +132,13 @@ func (a *App) openSettings() {
 		MinHeight: 540,
 		StateKey:  "settings",
 		Content:   ui.View(a.settingsView),
-	})
+	}, a.translucent())
+	a.setWin = a.setGlass.Window
+	a.opacityPick = float64(a.opacity() * 100)
 	a.setSquare = a.setWin.IsMaximized()
 	trackSquare(a.setWin, &a.setSquare)
 	a.setWin.SetVibrancy(a.vibrancy())
-	a.setWin.OnClosed(func() { a.setWin = nil })
+	a.setWin.OnClosed(func() { a.setWin, a.setGlass = nil, nil })
 }
 
 func (a *App) settingsView(c *ui.Context) {
@@ -144,9 +149,12 @@ func (a *App) settingsView(c *ui.Context) {
 		a.toast = ""
 	}
 	shape := ui.Column(c).Fill()
+	alpha := a.windowAlpha(a.setGlass)
 	if roundsWindows() && !a.setSquare {
 		c.Root().Background(ui.Transparent)
-		shape.Radius(cardRadius).Clip().LinearGradient(lookFor(c).base)
+		shape.Radius(cardRadius).Clip().LinearGradient(fade(lookFor(c).base, alpha))
+	} else if roundsWindows() {
+		c.Root().Background(ui.Transparent).LinearGradient(fade(lookFor(c).base, alpha))
 	} else {
 		c.Root().LinearGradient(lookFor(c).base)
 	}
@@ -158,20 +166,20 @@ func (a *App) settingsView(c *ui.Context) {
 				top = topBar
 			}
 			ui.Column(c).Width(212).Shrink(0).Padding(top, 10, 12, 10).Gap(2).DragWindow().Children(func() {
-				ui.Text(c, locales.SettingsTitle()).FontSize(15).FontWeight(650).TextColor(pal.text).Padding(0, 10, 10, 10)
+				ui.Text(c, locales.SettingsTitle()).FontSize(15).FontWeight(650).TextColor(pal.Text).Padding(0, 10, 10, 10)
 				for _, p := range settingsPages {
 					a.settingsNav(c, pal, p)
 				}
 				ui.Spacer(c)
 			})
 			ui.Column(c).Grow(1).MinWidth(0).Padding(cardGap, cardGap, cardGap, 0).Children(func() {
-				card := paned(ui.Column(c).Grow(1).MinHeight(0).Radius(cardRadius).Background(pal.card), pal).Clip()
+				card := paned(ui.Column(c).Grow(1).MinHeight(0).Radius(cardRadius).Background(pal.Card), pal).Clip()
 				card.Children(func() {
 					page := a.currentSettingsPage()
 					bar := a.bar(pal, a.setWin)
 					ui.Row(c).Height(headerH).Shrink(0).AlignItems(ui.Center).Padding(0, bar.RightPad(10), 0, bar.LeftPad(24)).DragWindow().Children(func() {
 						bar.Left(c)
-						ui.Text(c, page.title()).FontSize(15).FontWeight(650).TextColor(pal.text)
+						ui.Text(c, page.title()).FontSize(15).FontWeight(650).TextColor(pal.Text)
 						ui.Spacer(c)
 						bar.Right(c)
 					})
@@ -210,32 +218,32 @@ func (a *App) settingsNav(c *ui.Context, pal *palette, p settingsPage) {
 	sel := a.currentSettingsPage().id == p.id
 	item := ui.Row(c.Key("nav-"+p.id)).Height(32).Padding(0, 10).Gap(10).AlignItems(ui.Center).Radius(8).
 		Cursor(ui.CursorPointer)
-	if pal.dark {
+	if pal.Dark {
 		item.Border(1, ui.Transparent)
 	}
 	bg := ui.Transparent
 	switch {
 	case sel:
-		bg = pal.rowSelected
+		bg = pal.RowSelected
 		chosen(item, pal)
 	case item.Hovered():
-		bg = pal.rowHover
+		bg = pal.RowHover
 	}
 	item.Background(item.AnimateColor("bg", bg, ui.Animation{Duration: 110 * time.Millisecond}))
 	if (item.Pressed() || item.Clicked()) && !sel {
 		a.ss.page = p.id
 	}
 	item.Children(func() {
-		ic := ui.Icon(c, p.icon).Size(15, 15).TextColor(pal.textMuted)
+		ic := ui.Icon(c, p.icon).Size(15, 15).TextColor(pal.TextMuted)
 		if sel {
-			ic.TextColor(pal.accent)
+			ic.TextColor(pal.Accent)
 		}
-		ui.Text(c, p.title()).FontSize(13.5).TextColor(pal.text).SingleLine()
+		ui.Text(c, p.title()).FontSize(13.5).TextColor(pal.Text).SingleLine()
 	})
 }
 
 func groupTitle(c *ui.Context, pal *palette, title string) {
-	ui.Text(c, title).FontSize(12).FontWeight(600).TextColor(pal.textMuted).Padding(0, 4)
+	ui.Text(c, title).FontSize(12).FontWeight(600).TextColor(pal.TextMuted).Padding(0, 4)
 }
 
 // groupRows counts the rows of the group being built, so that a divider
@@ -249,24 +257,24 @@ func settingsGroup(c *ui.Context, pal *palette, title, note string, fn func()) {
 		}
 		if fn != nil {
 			groupRows = 0
-			ui.Column(c).Radius(12).Background(pal.chip).Padding(4, 16).Children(fn)
+			ui.Column(c).Radius(12).Background(pal.Chip).Padding(4, 16).Children(fn)
 		}
 		if note != "" {
-			ui.Text(c, note).FontSize(12).TextColor(pal.textFaint).LineHeight(1.4).Padding(0, 4)
+			ui.Text(c, note).FontSize(12).TextColor(pal.TextFaint).LineHeight(1.4).Padding(0, 4)
 		}
 	})
 }
 
 func settingRow(c *ui.Context, pal *palette, label, detail string, control func()) {
 	if groupRows++; groupRows > 1 {
-		ui.Box(c).Height(1).Shrink(0).Background(pal.text.Alpha(0.07))
+		ui.Box(c).Height(1).Shrink(0).Background(pal.Text.Alpha(0.07))
 	}
 	row := ui.Row(c.Key("row-"+label)).Padding(11, 0).Gap(16).AlignItems(ui.Center)
 	row.Children(func() {
 		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-			ui.Text(c, label).FontSize(13.5).TextColor(pal.text)
+			ui.Text(c, label).FontSize(13.5).TextColor(pal.Text)
 			if detail != "" {
-				ui.Text(c, detail).FontSize(12).TextColor(pal.textMuted).LineHeight(1.35)
+				ui.Text(c, detail).FontSize(12).TextColor(pal.TextMuted).LineHeight(1.35)
 			}
 		})
 		ui.Row(c).Shrink(0).Gap(8).AlignItems(ui.Center).Children(control)
@@ -279,7 +287,7 @@ func segmented(c *ui.Context, key string, value *string, ids, labels []string) {
 	pal := paletteFor(c)
 	i := max(slices.Index(ids, *value), 0)
 	track, thumb := ui.RGBA(0, 0, 0, 0.06), ui.Hex("#ffffff")
-	if pal.dark {
+	if pal.Dark {
 		track, thumb = ui.RGBA(255, 255, 255, 0.07), ui.RGBA(255, 255, 255, 0.2)
 	}
 	seg := ui.SegmentedBase(c.Key(key), &i, len(labels))
@@ -288,20 +296,20 @@ func segmented(c *ui.Context, key string, value *string, ids, labels []string) {
 			if n > 0 {
 				sep := ui.Box(c).Width(1).Height(12).Shrink(0)
 				if n != i && n-1 != i {
-					sep.Background(pal.text.Alpha(0.14))
+					sep.Background(pal.Text.Alpha(0.14))
 				}
 			}
 			s := seg.Segment(n).FillHeight().Padding(0, 12).Radius(5).Center().Cursor(ui.CursorPointer)
 			if n == i {
 				s.Background(thumb)
-				if pal.dark {
+				if pal.Dark {
 					s.Shadow(0, 1, 1, 0, ui.RGBA(0, 0, 0, 0.25))
 				} else {
 					s.Shadow(0, 0.5, 1.5, 0, ui.RGBA(0, 0, 0, 0.16)).Shadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.04))
 				}
 			}
 			s.Children(func() {
-				ui.Text(c, label).FontSize(12.5).SingleLine().TextColor(pal.text)
+				ui.Text(c, label).FontSize(12.5).SingleLine().TextColor(pal.Text)
 			})
 		}
 	})
@@ -352,12 +360,24 @@ func (a *App) appearancePage(c *ui.Context, pal *palette) {
 				[]string{"system", "it", "en"},
 				[]string{locales.LanguageSystem(), "Italiano", "English"})
 		})
-		settingRow(c, pal, locales.SetVibrancy(), "", func() {
-			on := !a.state.NoVibrancy
-			if toggle(c.Key("vibrancy"), &on, pal).Changed() {
-				a.state.NoVibrancy = !on
-			}
-		})
+		if runtime.GOOS == "linux" {
+			// MyGO has no material behind a window on Linux: KWin blurs
+			// behind the translucent glass windows instead.
+			settingRow(c, pal, locales.SetOpacity(), a.opacityDetail(), func() {
+				s := ui.Slider(c.Key("opacity"), &a.opacityPick, 30, 100).Width(180)
+				if s.Changed() {
+					a.state.Opacity = int(math.Round(a.opacityPick))
+				}
+				ui.Text(c, strconv.Itoa(int(math.Round(a.opacityPick)))+"%").FontSize(12.5).TextColor(pal.TextMuted).Width(36).Shrink(0)
+			})
+		} else {
+			settingRow(c, pal, locales.SetVibrancy(), "", func() {
+				on := !a.state.NoVibrancy
+				if toggle(c.Key("vibrancy"), &on, pal).Changed() {
+					a.state.NoVibrancy = !on
+				}
+			})
+		}
 		if ownControls {
 			settingRow(c, pal, locales.SetWindowButtons(), locales.SetWindowButtonsDetail(), func() {
 				if _, ok := controls.Scales[a.state.WindowButtons]; !ok {
@@ -437,7 +457,7 @@ func (a *App) themeGallery(c *ui.Context, pal *palette) {
 			}
 		})
 		if len(schemes) == 0 {
-			ui.Text(c, locales.ThemesKonsoleNone(strings.Join(konsole.Dirs()[:1], ""))).FontSize(12).TextColor(pal.textFaint).Padding(0, 4)
+			ui.Text(c, locales.ThemesKonsoleNone(strings.Join(konsole.Dirs()[:1], ""))).FontSize(12).TextColor(pal.TextFaint).Padding(0, 4)
 		}
 	})
 	ui.Column(c).Gap(8).Children(func() {
@@ -453,7 +473,7 @@ func (a *App) themeGallery(c *ui.Context, pal *palette) {
 			if _, ok := externalTheme(id); ok {
 				ui.Row(c).Gap(12).Wrap().Children(func() { a.themeTile(c, pal, id) })
 			} else {
-				ui.Text(c, locales.ThemesGhosttyMissing()).FontSize(12).TextColor(pal.textFaint).Padding(0, 4)
+				ui.Text(c, locales.ThemesGhosttyMissing()).FontSize(12).TextColor(pal.TextFaint).Padding(0, 4)
 			}
 		}
 	})
@@ -522,12 +542,12 @@ func (a *App) themeTile(c *ui.Context, pal *palette, id string) {
 				})
 			})
 			if sel {
-				ui.Box(c).Absolute().Top(-5).Left(-5).Right(-5).Bottom(-5).Radius(17).Border(2, l.pal.accent)
+				ui.Box(c).Absolute().Top(-5).Left(-5).Right(-5).Bottom(-5).Radius(17).Border(2, l.pal.Accent)
 			}
 		})
-		lbl := ui.Text(c, name).FontSize(12.5).TextColor(pal.textMuted).TextAlign(ui.Center).SingleLine().Ellipsis("…")
+		lbl := ui.Text(c, name).FontSize(12.5).TextColor(pal.TextMuted).TextAlign(ui.Center).SingleLine().Ellipsis("…")
 		if sel {
-			lbl.TextColor(pal.text).FontWeight(600)
+			lbl.TextColor(pal.Text).FontWeight(600)
 		}
 	})
 }
@@ -564,7 +584,7 @@ func (a *App) fontOptions() []string {
 func (a *App) terminalPreview(c *ui.Context, pal *palette) {
 	light, dark := termThemes()
 	th := light
-	if pal.dark {
+	if pal.Dark {
 		th = dark
 	}
 	font := a.state.FontFamily
@@ -613,7 +633,7 @@ func (a *App) terminalPage(c *ui.Context, pal *palette) {
 			}
 		})
 		settingRow(c, pal, locales.SetFontSize(), "", func() {
-			ui.Text(c, strconv.FormatFloat(a.state.FontSize, 'f', -1, 64)).FontSize(13).FontFeatures("tnum").TextColor(pal.text)
+			ui.Text(c, strconv.FormatFloat(a.state.FontSize, 'f', -1, 64)).FontSize(13).FontFeatures("tnum").TextColor(pal.Text)
 			ui.Stepper(c, &a.state.FontSize, 8, 36, 0.5).Label(locales.SetFontSize())
 		})
 		if p, err := konsoleProfile(); err == nil && p.FontFamily != "" {
@@ -650,7 +670,7 @@ func (a *App) terminalPage(c *ui.Context, pal *palette) {
 			{locales.ShortcutSidebar(), "Ctrl+Shift+B"},
 		} {
 			settingRow(c, pal, s[0], "", func() {
-				ui.Text(c, s[1]).FontSize(12.5).Font("monospace").TextColor(pal.textMuted)
+				ui.Text(c, s[1]).FontSize(12.5).Font("monospace").TextColor(pal.TextMuted)
 			})
 		}
 	})
@@ -753,9 +773,9 @@ func (a *App) sessionSection(c *ui.Context, pal *palette) {
 func (a *App) aboutPage(c *ui.Context, pal *palette) {
 	ui.Column(c).Gap(10).AlignItems(ui.Center).Padding(24, 0).Children(func() {
 		ui.Image(c, appIconImage()).Size(64, 64).Label("SiC-tty")
-		ui.Text(c, "SiC-tty").FontSize(19).FontWeight(650).TextColor(pal.text)
-		ui.Text(c, locales.AboutTagline()).FontSize(13).TextColor(pal.textMuted)
-		ui.Text(c, mygo.App.Version()).FontSize(12).TextColor(pal.textFaint)
+		ui.Text(c, "SiC-tty").FontSize(19).FontWeight(650).TextColor(pal.Text)
+		ui.Text(c, locales.AboutTagline()).FontSize(13).TextColor(pal.TextMuted)
+		ui.Text(c, mygo.App.Version()).FontSize(12).TextColor(pal.TextFaint)
 	})
 	settingsGroup(c, pal, locales.AboutCredits(), "", func() {
 		creditRow(c, pal, "sshgo", locales.AboutCreditSshgo(), "github.com/rzh0504/sshgo")
@@ -820,6 +840,9 @@ func (a *App) applySettings() {
 	}
 	if old.noVibrancy != now.noVibrancy {
 		a.applyVibrancy()
+	}
+	if old.opacity != now.opacity {
+		a.applyOpacity()
 	}
 	if old.language != now.language {
 		mygo.App.SetLocale(localeTag(now.language))

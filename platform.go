@@ -1,50 +1,15 @@
 package main
 
 import (
-	"context"
-	"runtime"
-
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 
 	"github.com/Kasull-454/libchiyuki/controls"
+	"github.com/Kasull-454/libchiyuki/glass"
 	"github.com/Kasull-454/libchiyuki/kde"
 
 	"sictty/locales"
 )
-
-// ownControls tells that sshgo draws the window controls itself: on
-// Windows and Linux the card's header holds minimize, maximize and close.
-// macOS keeps its traffic lights.
-var ownControls = controls.Own
-
-// framed sets a window's frame: the title bar hidden, under the traffic
-// lights on macOS and without its buttons elsewhere, and the sidebar's
-// material behind the window's wash. The material is always created, as
-// Windows shows one only in a window created with one; a setting removes
-// it when the window should stay opaque.
-func framed(o mygo.WindowOptions) mygo.WindowOptions {
-	o.Vibrancy = mygo.VibrancySidebar
-	if runtime.GOOS == "linux" {
-		// Frameless, as GTK draws a hidden title bar's window only where
-		// the compositor leaves windows undecorated: KWin keeps its own
-		// title bar, buttons and all, over the card's. A frameless window
-		// on Wayland gets GTK's client-side shadow and resizing edges, and
-		// KWin no title bar.
-		o.Frameless = true
-		o.AutoHideMenuBar = true
-		return o
-	}
-	if ownControls {
-		o.TitleBarStyle = mygo.TitleBarHidden
-		o.HideWindowButtons = true
-		o.AutoHideMenuBar = true
-		return o
-	}
-	o.TitleBarStyle = mygo.TitleBarHiddenInset
-	o.TitleBarHeight = topBar
-	o.TrafficLightPosition = &mygo.Point{X: 18, Y: barMid - 7}
-	return o
-}
 
 // vibrancy is the window material the settings choose.
 func (a *App) vibrancy() mygo.Vibrancy {
@@ -52,6 +17,69 @@ func (a *App) vibrancy() mygo.Vibrancy {
 		return mygo.VibrancyNone
 	}
 	return mygo.VibrancySidebar
+}
+
+// opacity is how opaque the settings make the windows, from 0.3 to 1.
+func (a *App) opacity() float32 {
+	if a.state.Opacity <= 0 || a.state.Opacity >= 100 {
+		return 1
+	}
+	return max(float32(a.state.Opacity)/100, 0.3)
+}
+
+// translucent reports whether the windows are translucent, KWin blurring
+// behind them.
+func (a *App) translucent() bool { return a.opacity() < 1 }
+
+// windowAlpha is how opaque window g draws its background: the settings'
+// opacity, and no less than 0.9 where KWin does not blur behind it (its
+// blur effect off, or another compositor), so that the text reads, as
+// kiriGO does.
+func (a *App) windowAlpha(g *glass.Window) float32 {
+	op := a.opacity()
+	switch {
+	case g == nil || op >= 1:
+		return 1
+	case !g.Blurred():
+		return max(op, 0.9)
+	}
+	return op
+}
+
+// opacityDetail says, under the opacity's setting, whether KWin blurs.
+func (a *App) opacityDetail() string {
+	if a.translucent() && a.winGlass != nil && !a.winGlass.Blurred() {
+		return locales.SetOpacityNoBlur()
+	}
+	return locales.SetOpacityDetail()
+}
+
+// applyOpacity has KWin blur behind the windows while they are
+// translucent, and draws them again.
+func (a *App) applyOpacity() {
+	on := a.translucent()
+	for _, g := range []*glass.Window{a.winGlass, a.setGlass} {
+		if g != nil {
+			g.SetBlurBehind(on)
+			g.Invalidate()
+		}
+	}
+}
+
+// fade is gradient g at alpha a.
+func fade(g ui.LinearGradient, a float32) ui.LinearGradient {
+	if a >= 1 {
+		return g
+	}
+	g.From, g.To = g.From.Alpha(a), g.To.Alpha(a)
+	if len(g.Stops) > 0 {
+		stops := make([]ui.GradientStop, len(g.Stops))
+		for i, st := range g.Stops {
+			stops[i] = ui.GradientStop{Color: st.Color.Alpha(a), At: st.At}
+		}
+		g.Stops = stops
+	}
+	return g
 }
 
 // applyVibrancy puts the settings' material behind the windows.
@@ -80,8 +108,8 @@ func (a *App) bar(pal *palette, w *mygo.Window) *controls.Bar {
 		Scale:   a.controlScale(),
 		HeaderH: headerH,
 		Colors: controls.Colors{
-			Muted: pal.textMuted, Text: pal.text, Hover: pal.rowHover,
-			Accent: pal.accent, Danger: pal.danger,
+			Muted: pal.TextMuted, Text: pal.Text, Hover: pal.RowHover,
+			Accent: pal.Accent, Danger: pal.Danger,
 		},
 		Labels: windowLabels(),
 	}
@@ -115,18 +143,4 @@ func windowLabels() *controls.Labels {
 	l.Close = locales.WindowClose()
 	l.KeepAbove, l.NoKeepAbove = locales.WindowKeepAbove(), locales.WindowNoKeepAbove()
 	return &l
-}
-
-// watchKDE redraws the windows when the KDE settings the buttons follow
-// change, as when their layout is changed in System Settings.
-func (a *App) watchKDE() {
-	kde.Watch(context.Background(), func(kde.Settings) {
-		mygo.RunOnMain(func() {
-			for _, w := range []*mygo.Window{a.win, a.setWin} {
-				if w != nil {
-					w.Invalidate()
-				}
-			}
-		})
-	})
 }

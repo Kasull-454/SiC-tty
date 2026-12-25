@@ -44,16 +44,16 @@ func (a *App) openRemoveBox(name string) {
 }
 
 func dialogHead(c *ui.Context, pal *palette, title, detail string) {
-	ui.Text(c, title).FontSize(15).FontWeight(650).TextColor(pal.text)
+	ui.Text(c, title).FontSize(15).FontWeight(650).TextColor(pal.Text)
 	if detail != "" {
-		ui.Text(c, detail).FontSize(12.5).TextColor(pal.textMuted).LineHeight(1.35)
+		ui.Text(c, detail).FontSize(12.5).TextColor(pal.TextMuted).LineHeight(1.35)
 	}
 }
 
 func formField(c *ui.Context, key, label, placeholder string, value *string, pal *palette) ui.Element {
-	ui.Text(c, label).FontSize(12).FontWeight(550).TextColor(pal.textMuted).Margin(0, 0, 2, 0)
+	ui.Text(c, label).FontSize(12).FontWeight(550).TextColor(pal.TextMuted).Margin(0, 0, 2, 0)
 	in := ui.TextInputBase(c.Key(key), value).Height(32).Padding(0, 10).Radius(8).FontSize(13.5).
-		TextColor(pal.text).Placeholder(placeholder).Label(label)
+		TextColor(pal.Text).Placeholder(placeholder).Label(label)
 	fieldFace(in, pal)
 	focusEdge(in, in.Focused(), pal)
 	return in
@@ -62,17 +62,17 @@ func formField(c *ui.Context, key, label, placeholder string, value *string, pal
 // comboField is a text field with choices: one of options, or anything
 // typed in.
 func comboField(c *ui.Context, key, label, placeholder string, value *string, options []string, pal *palette) ui.Element {
-	ui.Text(c, label).FontSize(12).FontWeight(550).TextColor(pal.textMuted).Margin(0, 0, 2, 0)
+	ui.Text(c, label).FontSize(12).FontWeight(550).TextColor(pal.TextMuted).Margin(0, 0, 2, 0)
 	box := fieldFace(ui.Row(c).Height(32).Radius(8).AlignItems(ui.Center), pal)
 	var cb ui.ComboboxParts
 	box.Children(func() {
 		cb = ui.ComboboxBase(c.Key(key), value)
 		cb.Input.FillHeight().Grow(1).MinWidth(0).Padding(0, 28, 0, 10).Radius(8).FontSize(13.5).
-			TextColor(pal.text).Placeholder(placeholder).Label(label)
+			TextColor(pal.Text).Placeholder(placeholder).Label(label)
 		arrow := ui.ButtonBase(c.Key(key+"-arrow")).Size(18, 18).Center().Radius(4).
 			Absolute().Right(7).Top(7).Label(label)
 		arrow.Children(func() {
-			ui.Icon(c, chevronDownIcon).Size(11, 11).TextColor(pal.textFaint)
+			ui.Icon(c, chevronDownIcon).Size(11, 11).TextColor(pal.TextFaint)
 		})
 		if arrow.Clicked() {
 			cb.SetOpen(!cb.Open())
@@ -100,14 +100,14 @@ func comboField(c *ui.Context, key, label, placeholder string, value *string, op
 		}
 	}
 	cb.Popup(func(panel ui.Element) {
-		floating(panel.Padding(4).Radius(10).Background(pal.popover), pal)
+		floating(panel.Padding(4).Radius(10).Background(pal.Popover), pal)
 		panel.MaxHeight(260)
 		panel.Children(func() {
 			for _, name := range shown {
 				item := cb.Item(name).Padding(6, 10).Radius(6)
-				fg := pal.text
+				fg := pal.Text
 				if item.Highlighted() {
-					item.Background(pal.accent)
+					item.Background(pal.Accent)
 					fg = ui.Hex("#ffffff")
 				}
 				item.Children(func() {
@@ -132,8 +132,8 @@ func (a *App) createBoxView(c *ui.Context, pal *palette) {
 	}
 	submit := false
 	ui.DialogBase(c.Key("create-box"), &cs.open, func(backdrop, panel ui.Element) {
-		backdrop.Background(pal.overlay)
-		floating(panel.Width(460).Padding(22).Gap(14).Radius(14).Background(pal.popover), pal).Label(locales.CreateBoxTitle())
+		backdrop.Background(pal.Overlay)
+		floating(panel.Width(460).Padding(22).Gap(14).Radius(14).Background(pal.Popover), pal).Label(locales.CreateBoxTitle())
 		dialogHead(c, pal, locales.CreateBoxTitle(), locales.CreateBoxDetail())
 		var in ui.Element
 		ui.Column(c).Gap(5).Children(func() {
@@ -146,9 +146,9 @@ func (a *App) createBoxView(c *ui.Context, pal *palette) {
 		ui.Column(c).Gap(5).Children(func() {
 			comboField(c, "box-image", locales.FieldBoxImage(), "registry/image:tag", &cs.image, images, pal)
 		})
-		ui.Text(c, locales.CreateBoxNote()).FontSize(12).TextColor(pal.textFaint).LineHeight(1.35)
+		ui.Text(c, locales.CreateBoxNote()).FontSize(12).TextColor(pal.TextFaint).LineHeight(1.35)
 		if cs.err != "" {
-			ui.Text(c, cs.err).FontSize(12.5).TextColor(pal.danger).LineHeight(1.35)
+			ui.Text(c, cs.err).FontSize(12.5).TextColor(pal.Danger).LineHeight(1.35)
 		}
 		ui.Row(c).Gap(8).Justify(ui.End).Margin(6, 0, 0, 0).Children(func() {
 			if button(c, "cancel", locales.ActionCancel(), "esc", false, pal) || c.Shortcut(0, ui.KeyEscape) {
@@ -193,9 +193,9 @@ func (a *App) removeBoxView(c *ui.Context, pal *palette) {
 	}
 	confirm := false
 	ui.DialogBase(c.Key("remove-box"), &rs.open, func(backdrop, panel ui.Element) {
-		backdrop.Background(pal.overlay)
+		backdrop.Background(pal.Overlay)
 		title := locales.RemoveBoxTitle(rs.name)
-		floating(panel.Width(420).Padding(22).Gap(14).Radius(14).Background(pal.popover), pal).Label(title)
+		floating(panel.Width(420).Padding(22).Gap(14).Radius(14).Background(pal.Popover), pal).Label(title)
 		detail := locales.RemoveBoxDetail()
 		if n := a.boxTabs(rs.name); n > 0 {
 			detail += "\n\n" + locales.RemoveBoxOpenTabs(n)

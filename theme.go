@@ -164,22 +164,22 @@ func abs(v float32) float32 {
 // interface font.
 func borderless(c *ui.Context, pal *palette) *ui.Theme {
 	t := *c.Theme()
-	t.Background = pal.popover
-	t.Text = pal.text
-	t.TextMuted = pal.textMuted
-	t.Accent = pal.accent
+	t.Background = pal.Popover
+	t.Text = pal.Text
+	t.TextMuted = pal.TextMuted
+	t.Accent = pal.Accent
 	t.AccentText = ui.Hex("#ffffff")
-	t.Danger = pal.danger
-	t.Warning = pal.attention
+	t.Danger = pal.Danger
+	t.Warning = pal.Attention
 	t.Success = okColor(pal)
-	t.Inverse = pal.text
-	t.InverseText = pal.card
-	t.Selection = pal.accent.Alpha(0.25)
-	t.Focus = pal.accent.Alpha(0.55)
-	t.Border = pal.divider
-	t.Surface = pal.control
-	t.SurfaceHover = pal.controlHover
-	t.SurfacePressed = pal.controlHover.Mix(pal.text, 0.06)
+	t.Inverse = pal.Text
+	t.InverseText = pal.Card
+	t.Selection = pal.Accent.Alpha(0.25)
+	t.Focus = pal.Accent.Alpha(0.55)
+	t.Border = pal.Divider
+	t.Surface = pal.Control
+	t.SurfaceHover = pal.ControlHover
+	t.SurfacePressed = pal.ControlHover.Mix(pal.Text, 0.06)
 	t.Radius = 8
 	t.FontSize = 13.5
 	t.Font = uiFontFamily()
@@ -195,16 +195,16 @@ func tinted(th *terminal.Theme, accent ui.Color, dark bool) *palette {
 		p = darkPalette
 	}
 	bg, fg, white := th.Background, th.Foreground, ui.Hex("#ffffff")
-	p.card = bg
+	p.Card = bg
 	p.cardDim = bg.Alpha(float32(p.cardDim.A) / 255)
-	p.text, p.textMuted, p.textFaint = fg, fg.Mix(bg, 0.38), fg.Mix(bg, 0.56)
+	p.Text, p.TextMuted, p.TextFaint = fg, fg.Mix(bg, 0.38), fg.Mix(bg, 0.56)
 	p.done, p.onDone = fg, bg
-	p.accent = accent
-	if p.dark {
-		p.popover = bg.Mix(white, 0.04)
+	p.Accent = accent
+	if p.Dark {
+		p.Popover = bg.Mix(white, 0.04)
 	} else {
-		p.rowSelected = bg.Mix(white, 0.5)
-		p.popover = bg.Mix(white, 0.6)
+		p.RowSelected = bg.Mix(white, 0.5)
+		p.Popover = bg.Mix(white, 0.6)
 	}
 	return &p
 }

@@ -37,6 +37,9 @@ type State struct {
 	// HeaderOrder is the order of the first buttons at the header's left:
 	// "" the sidebar's then the window menu, "menu" the other way round.
 	HeaderOrder string `json:"headerOrder,omitempty"`
+	// Opacity is how opaque the windows are, in percent: below 100 they
+	// are translucent, and KWin blurs behind them. 0 is 100.
+	Opacity int `json:"opacity,omitempty"`
 
 	Appearance string  `json:"appearance,omitempty"` // "system", "light" or "dark"
 	Theme      string  `json:"theme,omitempty"`      // see the app's themes: "mist", "konsole:Name", "ghostty:Name"…

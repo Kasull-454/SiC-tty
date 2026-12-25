@@ -34,7 +34,7 @@ func main() {
 	mygo.Theme.SetSource(a.themeSource())
 	mygo.App.SetLocale(localeTag(a.state.Language))
 	mygo.App.WhenReady(func() {
-		a.win = newWindow(mygo.WindowOptions{
+		a.winGlass = newWindow(mygo.WindowOptions{
 			Title:     "SiC-tty",
 			Width:     1100,
 			Height:    720,
@@ -42,7 +42,8 @@ func main() {
 			MinHeight: 380,
 			StateKey:  "main",
 			Content:   ui.View(a.view),
-		})
+		}, a.translucent())
+		a.win = a.winGlass.Window
 		a.winSquare = a.win.IsMaximized() || a.win.IsFullScreen()
 		trackSquare(a.win, &a.winSquare)
 		a.win.SetVibrancy(a.vibrancy())
@@ -53,7 +54,6 @@ func main() {
 		mygo.App.SetMenu(a.buildMenu())
 		a.applyTray()
 		a.watchBoxes()
-		a.watchKDE()
 	})
 	// A second launch opens a new tab in the window there is, as
 	// terminals launched from the panel do: its command (-e), or a shell in
