@@ -419,7 +419,7 @@ func passphraseKey(h store.Host) string { return "key-" + h.ID }
 // when there is none. A host taken over from sshgo finds its secret in
 // sshgo's part of the store the first time, and SiC-tty keeps a copy.
 func (a *App) savedSecret(h store.Host, key string) string {
-	b, err := mygo.Secrets.Get(key)
+	b, err := secrets.Get(key)
 	switch {
 	case err == nil:
 		return string(b)
@@ -435,14 +435,14 @@ func (a *App) savedSecret(h store.Host, key string) string {
 	if err != nil || len(b) == 0 {
 		return ""
 	}
-	_ = mygo.Secrets.Set(key, b)
+	_ = secrets.Set(key, b)
 	return string(b)
 }
 
 // saveSecret keeps a secret in the credential store, and tells whether it
 // could.
 func (a *App) saveSecret(key, value string) bool {
-	if err := mygo.Secrets.Set(key, []byte(value)); err != nil {
+	if err := secrets.Set(key, []byte(value)); err != nil {
 		a.toast = locales.SecretSaveFailed(err.Error())
 		return false
 	}
@@ -452,7 +452,7 @@ func (a *App) saveSecret(key, value string) bool {
 // forgetSecret drops a secret that no longer signs in, and the host's
 // setting to save it.
 func (a *App) forgetSecret(h store.Host, key string) {
-	_ = mygo.Secrets.Delete(key)
+	_ = secrets.Delete(key)
 	i := a.state.HostIndex(h.ID)
 	if i < 0 {
 		return
@@ -476,8 +476,8 @@ func (a *App) deleteHost(id string) {
 			a.closeTabID(t.id)
 		}
 	}
-	_ = mygo.Secrets.Delete(passwordKey(h))
-	_ = mygo.Secrets.Delete(passphraseKey(h))
+	_ = secrets.Delete(passwordKey(h))
+	_ = secrets.Delete(passphraseKey(h))
 	delete(a.sshPass, id)
 	delete(a.sshPhrase, id)
 	if i := a.state.HostIndex(id); i >= 0 {
@@ -485,3 +485,8 @@ func (a *App) deleteHost(id string) {
 	}
 	a.saveState()
 }
+
+// secrets are the passwords and passphrases of the hosts, in the system's
+// keyring under the stable edition's identifier: both editions share
+// them.
+var secrets = mygo.Secrets.Service("dev.moissanite.sictty")

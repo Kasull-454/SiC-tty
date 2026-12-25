@@ -376,9 +376,9 @@ func (a *App) commitEditor(ed *editorState, connect bool) string {
 	switch auth {
 	case store.AuthKey:
 		h.SavePassword = false
-		_ = mygo.Secrets.Delete(passwordKey(h))
+		_ = secrets.Delete(passwordKey(h))
 		if old.KeyPath != keyPath || !ed.saveKeyPass {
-			_ = mygo.Secrets.Delete(passphraseKey(h))
+			_ = secrets.Delete(passphraseKey(h))
 		}
 		h.SavePassphrase = ed.saveKeyPass
 		if ed.saveKeyPass && ed.passphrase != "" {
@@ -389,15 +389,15 @@ func (a *App) commitEditor(ed *editorState, connect bool) string {
 		}
 	case store.AuthAgent:
 		h.SavePassword, h.SavePassphrase = false, false
-		_ = mygo.Secrets.Delete(passwordKey(h))
-		_ = mygo.Secrets.Delete(passphraseKey(h))
+		_ = secrets.Delete(passwordKey(h))
+		_ = secrets.Delete(passphraseKey(h))
 	default:
 		h.SavePassphrase = false
-		_ = mygo.Secrets.Delete(passphraseKey(h))
+		_ = secrets.Delete(passphraseKey(h))
 		h.SavePassword = ed.save
 		switch {
 		case !ed.save:
-			_ = mygo.Secrets.Delete(passwordKey(h))
+			_ = secrets.Delete(passwordKey(h))
 		case ed.password != "":
 			h.SavePassword = a.saveSecret(passwordKey(h), ed.password)
 		case !old.SavePassword:
@@ -483,7 +483,7 @@ func (a *App) passwordView(c *ui.Context, pal *palette) {
 	if p.save {
 		h.SavePassword = a.saveSecret(passwordKey(h), p.password)
 	} else {
-		_ = mygo.Secrets.Delete(passwordKey(h))
+		_ = secrets.Delete(passwordKey(h))
 	}
 	a.state.Hosts[i] = h
 	a.saveState()
@@ -548,7 +548,7 @@ func (a *App) keyPassView(c *ui.Context, pal *palette) {
 	}
 	h.SavePassphrase = p.save && a.saveSecret(passphraseKey(h), p.passphrase)
 	if !h.SavePassphrase {
-		_ = mygo.Secrets.Delete(passphraseKey(h))
+		_ = secrets.Delete(passphraseKey(h))
 	}
 	a.state.Hosts[i] = h
 	a.saveState()

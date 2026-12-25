@@ -2,10 +2,8 @@ package main
 
 import (
 	_ "embed"
-	"math"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -122,21 +120,10 @@ func (a *App) openSettings() {
 		a.ghosttyPick = strings.TrimPrefix(a.state.Theme, ghosttyPrefix)
 	}
 	forgetExternalThemes()
-	a.setGlass = newWindow(mygo.WindowOptions{
-		Title:     locales.SettingsTitle(),
-		Width:     920,
-		Height:    680,
-		MinWidth:  760,
-		MinHeight: 540,
-		StateKey:  "settings",
-		Content:   ui.View(a.settingsView),
-	}, a.translucent())
-	a.setWin = a.setGlass.Window
-	a.opacityPick = float64(a.opacity() * 100)
+	a.setWin = a.newSettingsWindow()
 	a.setSquare = a.setWin.IsMaximized()
 	trackSquare(a.setWin, &a.setSquare)
-	a.setWin.SetVibrancy(a.vibrancy())
-	a.setWin.OnClosed(func() { a.setWin, a.setGlass = nil, nil })
+	a.setWin.OnClosed(func() { a.setWin, a.setGlass, a.kset = nil, nil, nil })
 }
 
 func (a *App) settingsView(c *ui.Context) {
@@ -249,6 +236,19 @@ func groupTitle(c *ui.Context, pal *palette, title string) {
 var groupRows int
 
 func settingsGroup(c *ui.Context, pal *palette, title, note string, fn func()) {
+	if f := settingsForm; f != nil {
+		// In kiriGO's form: a section's title over its rows.
+		if title != "" {
+			f.Section(title)
+		}
+		if fn != nil {
+			fn()
+		}
+		if note != "" {
+			ui.Text(c, note).FontSize(12).TextColor(pal.TextFaint).LineHeight(1.4)
+		}
+		return
+	}
 	ui.Column(c).Gap(8).Children(func() {
 		if title != "" {
 			groupTitle(c, pal, title)
@@ -264,6 +264,19 @@ func settingsGroup(c *ui.Context, pal *palette, title, note string, fn func()) {
 }
 
 func settingRow(c *ui.Context, pal *palette, label, detail string, control func()) {
+	if f := settingsForm; f != nil {
+		// In kiriGO's form: the label beside the control, the detail under
+		// it.
+		f.Row(label, func() {
+			ui.Column(c.Key("row-"+label)).Gap(4).AlignItems(ui.Start).Shrink(1).MinWidth(0).Children(func() {
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(control)
+				if detail != "" {
+					ui.Text(c, detail).FontSize(12).TextColor(settingsMuted).LineHeight(1.35)
+				}
+			})
+		})
+		return
+	}
 	if groupRows++; groupRows > 1 {
 		ui.Box(c).Height(1).Shrink(0).Background(pal.Text.Alpha(0.07))
 	}
@@ -358,24 +371,9 @@ func (a *App) appearancePage(c *ui.Context, pal *palette) {
 				[]string{"system", "it", "en"},
 				[]string{locales.LanguageSystem(), "Italiano", "English"})
 		})
-		if runtime.GOOS == "linux" {
-			// MyGO has no material behind a window on Linux: KWin blurs
-			// behind the translucent glass windows instead.
-			settingRow(c, pal, locales.SetOpacity(), a.opacityDetail(), func() {
-				s := ui.Slider(c.Key("opacity"), &a.opacityPick, 30, 100).Width(180)
-				if s.Changed() {
-					a.state.Opacity = int(math.Round(a.opacityPick))
-				}
-				ui.Text(c, strconv.Itoa(int(math.Round(a.opacityPick)))+"%").FontSize(12.5).TextColor(pal.TextMuted).Width(36).Shrink(0)
-			})
-		} else {
-			settingRow(c, pal, locales.SetVibrancy(), "", func() {
-				on := !a.state.NoVibrancy
-				if toggle(c.Key("vibrancy"), &on, pal).Changed() {
-					a.state.NoVibrancy = !on
-				}
-			})
-		}
+		// The windows are as translucent as kiriGO's style makes them
+		// (chiyukiappsrc, kiriGO-cfg): no setting of SiC-tty's own.
+
 		if ownControls {
 			settingRow(c, pal, locales.SetWindowButtons(), locales.SetWindowButtonsDetail(), func() {
 				if _, ok := controls.Scales[a.state.WindowButtons]; !ok {

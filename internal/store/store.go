@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 )
 
 // Tab kinds: a shell on the host, one inside a distrobox, or one on a
@@ -108,14 +109,51 @@ func (s *State) fillDefaults() {
 	}
 }
 
-// Dir is the folder SiC-tty keeps its files in: "sic-tty" under the
-// user's configuration directory.
+// Edition is the folder of this build's files: the testing edition keeps
+// its own, beside the stable one's ("sic-tty"), so that both run side by
+// side.
+const Edition = "sic-tty-testing"
+
+// stable is the stable edition's folder, which the testing edition starts
+// from.
+const stable = "sic-tty"
+
+// Dir is the folder SiC-tty keeps its files in: Edition under the user's
+// configuration directory. The testing edition's first run copies there
+// the stable edition's settings, tabs and trusted host keys.
 func Dir() (string, error) {
-	dir, err := os.UserConfigDir()
+	base, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "sic-tty"), nil
+	dir := filepath.Join(base, Edition)
+	importStable(filepath.Join(base, stable), dir)
+	return dir, nil
+}
+
+var importOnce sync.Once
+
+// importStable copies the stable edition's files into dir, once, where dir
+// is not there yet.
+func importStable(from, dir string) {
+	importOnce.Do(func() {
+		if from == dir {
+			return
+		}
+		if _, err := os.Stat(dir); err == nil {
+			return
+		}
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			return
+		}
+		for _, name := range []string{"state.json", "known_hosts"} {
+			data, err := os.ReadFile(filepath.Join(from, name))
+			if err != nil {
+				continue
+			}
+			_ = os.WriteFile(filepath.Join(dir, name), data, 0o600)
+		}
+	})
 }
 
 // Path is the file the state is saved in.

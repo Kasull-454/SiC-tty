@@ -15,6 +15,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/Kasull-454/libchiyuki/glass"
+	"github.com/Kasull-454/libchiyuki/kirigo"
 
 	"sictty/internal/distrobox"
 	kh "sictty/internal/knownhosts"
@@ -99,6 +100,11 @@ type App struct {
 	// winGlass and setGlass are the main window and the settings, as glass
 	// windows (newWindow); opacityPick is the settings' slider.
 	winGlass, setGlass *glass.Window
+	// kmain is the main window's kiriGO app, and kpage its page; kset the
+	// settings'. kCollapsed is the sidebar as the last frame left it.
+	kmain, kset *kirigo.App
+	kpage       *kirigo.Page
+	kCollapsed  bool
 	opacityPick        float64
 	sidebarDrag        float32
 	toast              string
@@ -145,9 +151,8 @@ func (a *App) load() {
 	s.SidebarWidth = min(max(s.SidebarWidth, minSidebar), maxSidebar)
 	konsoleProfileName = s.KonsoleProfile
 	s.Theme = validTheme(s.Theme)
-	// The sidebar slides over the terminal: it opens on demand, not at
-	// launch.
-	s.SidebarHidden = true
+	// kiriGO's sidebar stays beside the pages: it opens as the last run
+	// left it, collapsed to its icons or not.
 	a.state = s
 	if dir, err := store.Dir(); err == nil {
 		a.keys = kh.Store{Path: filepath.Join(dir, "known_hosts")}

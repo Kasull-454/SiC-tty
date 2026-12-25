@@ -9,6 +9,16 @@ Un terminale per KDE (e altri desktop Linux) con interfaccia nativa MyGo e l'emu
 
 Nasce da [sshgo](https://github.com/rzh0504/sshgo) (MIT), da cui riprende aspetto, palette, impostazioni e pulsanti della finestra. La copia di riferimento di sshgo è in `../sshgo`.
 
+
+## Versione testing (branch `testing`)
+
+Questa è la versione di prova, **SiC-tty Testing**: le finestre sono di kiriGO, lo strato simil-Kirigami di libchiyuki, nello stile scelto per le app libchiyuki (Breeze, Darkly, Aurora: `Style=` di `chiyukiappsrc`, o kiriGO-cfg), traslucide dove lo stile lo è.
+
+- **Finestra principale:** il cassetto di kiriGO fa da barra laterale, con le schede, gli host SSH e i distrobox; il clic destro su una voce apre il suo menu, il pulsante in fondo la riduce alle icone (anche Ctrl+Maiusc+B), e a finestra stretta si apre sopra il terminale. La pagina è il terminale della scheda scelta, con il suo nome e il "+" nell'intestazione.
+- **Impostazioni:** il cassetto elenca le sezioni, la pagina è il modulo di kiriGO. L'opacità non è un'impostazione di SiC-tty: la decide lo stile.
+- **Accanto a quella stabile:** comando `sic-tty-testing`, sua voce nel menu, impostazioni in `~/.config/sic-tty-testing` (al primo avvio copiate da `~/.config/sic-tty`). Le password degli host sono in comune, nel portachiavi.
+- Pacchetto COPR: `packaging/sic-tty-testing.spec`.
+
 ## Funzioni
 
 - **Schede a sinistra**: ogni scheda mostra il titolo del programma e la cartella corrente; clic destro per duplicare, riavviare, spostare o chiudere. La barra si nasconde con Ctrl+Maiusc+B e si allarga trascinandone il bordo. In alto a sinistra ci sono il pulsante del pannello e quello del menu della finestra di KWin (l'ordine si inverte in Impostazioni → Aspetto); con il pannello aperto, dopo di loro, la puntina lo blocca: resta aperto accanto al terminale, che gli fa spazio, invece di chiudersi quando scegli una scheda.

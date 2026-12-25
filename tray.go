@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo"
 
+	"sictty/internal/store"
 	"sictty/locales"
 )
 
@@ -41,7 +42,7 @@ func (a *App) applyTray() {
 	switch {
 	case show && a.tray == nil:
 		t, err := mygo.NewTray(mygo.TrayOptions{
-			ID:      "sic-tty",
+			ID:      store.Edition,
 			Icon:    trayIcon,
 			ToolTip: mygo.App.Name(),
 			Menu:    a.trayMenu(),

@@ -11,7 +11,6 @@ import (
 	"runtime/debug"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 
 	"sictty/internal/store"
 	"sictty/locales"
@@ -34,24 +33,13 @@ func main() {
 	mygo.Theme.SetSource(a.themeSource())
 	mygo.App.SetLocale(localeTag(a.state.Language))
 	mygo.App.WhenReady(func() {
-		a.winGlass = newWindow(mygo.WindowOptions{
-			Title:     "SiC-tty",
-			Width:     1100,
-			Height:    720,
-			MinWidth:  560,
-			MinHeight: 380,
-			StateKey:  "main",
-			Content:   ui.View(a.view),
-		}, a.translucent())
-		a.win = a.winGlass.Window
+		a.win = a.newMainWindow()
 		a.winSquare = a.win.IsMaximized() || a.win.IsFullScreen()
 		trackSquare(a.win, &a.winSquare)
-		a.win.SetVibrancy(a.vibrancy())
 		a.win.OnClose(a.windowClosing)
 		wd, _ := os.Getwd()
 		a.restoreTabs(parseLaunch(os.Args[1:], wd))
 		a.updateTitle()
-		mygo.App.SetMenu(a.buildMenu())
 		a.applyTray()
 		a.watchBoxes()
 	})
@@ -82,7 +70,9 @@ func main() {
 	})
 	mygo.App.OnLocaleChanged(func(string) {
 		a.fontPick = fontLabel(a.state.FontFamily)
-		mygo.App.SetMenu(a.buildMenu())
+		if a.kmain != nil {
+			a.kmain.SetMenu(a.buildMenu())
+		}
 		a.updateTitle()
 		if a.win != nil {
 			a.win.Invalidate()
