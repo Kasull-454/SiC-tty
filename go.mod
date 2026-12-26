@@ -5,7 +5,7 @@ go 1.27.3
 tool github.com/egoist/mygo/cmd/mygo
 
 require (
-	github.com/Kasull-454/libchiyuki v0.4.0
+	github.com/Kasull-454/libchiyuki v0.5.0
 	github.com/egoist/mygo v0.7.3
 	golang.org/x/crypto v0.58.0
 )

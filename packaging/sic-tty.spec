@@ -56,6 +56,8 @@ Requires:       libgtk-3.so.0()(64bit)
 Requires:       libepoxy.so.0()(64bit)
 Requires:       libEGL.so.1()(64bit)
 Requires:       libfontconfig.so.1()(64bit)
+# il menu nel Menu globale di Plasma, su Wayland (appmenu di libchiyuki)
+Requires:       libwayland-client.so.0()(64bit)
 Requires:       hicolor-icon-theme
 # Icona nel vassoio.
 Recommends:     libayatana-appindicator-gtk3
@@ -130,6 +132,7 @@ go test ./...
   distrobox, riducibile alle icone, nello stile di Plasma (Breeze, Darkly,
   Aurora), traslucide dove lo stile lo è
 - Impostazioni nel modulo di kiriGO
+- Requires libwayland-client, caricata con dlopen per il Menu globale
 
 * Thu Dec 10 2026 Kasull-454 - 0.2.0-1
 - Voce "Apri SiC-tty qui" nel menu contestuale di Dolphin

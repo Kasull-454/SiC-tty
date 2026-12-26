@@ -36,11 +36,12 @@ func (a *App) newMainWindow() *mygo.Window {
 func (a *App) mainApp() *kirigo.App {
 	k := &kirigo.App{Title: "SiC-tty", AppID: store.Edition}
 	// The collapse button goes at the top, after the window's buttons of
-	// KWin's layout (its menu), which stay there while the sidebar is
-	// collapsed to its icons: then as wide as they are (drawerHeader).
+	// KWin's layout, which stay there while the sidebar is collapsed to
+	// its icons: then as wide as they are.
 	k.Sidebar = kirigo.Sidebar{
-		Collapsible: true, NoToggle: true, KeepButtons: true, Collapsed: a.state.SidebarHidden,
-		Header: a.drawerHeader, Footer: a.drawerFooter,
+		Collapsible: true, ToggleAt: kirigo.ToggleHeader, ToggleIcon: sidebarIcon,
+		KeepButtons: true, Collapsed: a.state.SidebarHidden, Footer: a.drawerFooter,
+		Header: func(*ui.Context, bool) {}, // the button alone, no title
 	}
 	k.DrawerWidth = a.sidebarWidth() / kirigo.DefaultUnits.GridUnit
 	a.kpage = &kirigo.Page{Key: "terminal", Bare: true, Content: a.terminalView}
@@ -71,6 +72,7 @@ func (a *App) mainFrame(c *ui.Context) {
 		a.updateSidebarMenu()
 	}
 	a.kCollapsed = a.state.SidebarHidden
+	k.Sidebar.CollapseLabel, k.Sidebar.ExpandLabel = locales.ToggleHideSidebar(), locales.ToggleShowSidebar()
 	k.Drawer = a.drawerActions()
 	a.refreshMenu()
 
@@ -212,19 +214,6 @@ func (a *App) boxStatus(b distrobox.Box) string {
 
 // headButton is the side of the drawer header's buttons.
 const headButton = 30
-
-// drawerHeader is the drawer's top, after the window's buttons of the
-// left side: the button that collapses the sidebar to its icons, or
-// expands it.
-func (a *App) drawerHeader(c *ui.Context, collapsed bool) {
-	icon, label := "sidebar-collapse", locales.ToggleHideSidebar()
-	if collapsed {
-		icon, label = "sidebar-expand", locales.ToggleShowSidebar()
-	}
-	if a.headButton(c, "toggle-sidebar", icon, sidebarIcon, label).Clicked() {
-		a.kmain.Sidebar.Toggle()
-	}
-}
 
 // headButton is a quiet button of the drawer with the theme's icon, else
 // SiC-tty's own, in Plasma's text color.
