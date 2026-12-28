@@ -79,6 +79,7 @@ type settingsValues struct {
 	closeBehavior     string
 	noRestore         bool
 	stopBoxes         bool
+	groupStopped      bool
 	shell             string
 	konsoleProfile    string
 	opacity           int
@@ -89,7 +90,7 @@ func valuesOf(s store.State) settingsValues {
 		appearance: s.Appearance, theme: s.Theme, fontFamily: s.FontFamily,
 		fontSize: s.FontSize, cursor: s.Cursor, noBlink: s.NoBlink, language: s.Language,
 		noVibrancy: s.NoVibrancy, windowButtons: s.WindowButtons, closeBehavior: s.CloseBehavior,
-		noRestore: s.NoRestore, stopBoxes: s.StopBoxes, shell: s.Shell, konsoleProfile: s.KonsoleProfile,
+		noRestore: s.NoRestore, stopBoxes: s.StopBoxes, groupStopped: s.GroupStoppedBoxes, shell: s.Shell, konsoleProfile: s.KonsoleProfile,
 		opacity: s.Opacity,
 	}
 }
@@ -349,6 +350,9 @@ func (a *App) generalPage(c *ui.Context, pal *palette) {
 	settingsGroup(c, pal, locales.GroupBoxes(), "", func() {
 		settingRow(c, pal, locales.SetStopBoxes(), locales.SetStopBoxesDetail(), func() {
 			toggle(c.Key("stop-boxes"), &a.state.StopBoxes, pal)
+		})
+		settingRow(c, pal, locales.SetGroupStoppedBoxes(), locales.SetGroupStoppedBoxesDetail(), func() {
+			toggle(c.Key("group-stopped-boxes"), &a.state.GroupStoppedBoxes, pal)
 		})
 	})
 	if dir, err := store.Dir(); err == nil {

@@ -18,6 +18,7 @@ type osKind struct {
 	name string
 	file string
 	svg  *ui.SVG
+	src  []byte // the SVG's source, for the underlined icons (underlined)
 }
 
 // osKinds are the systems the editor offers, the icon of its system in
@@ -53,7 +54,7 @@ func init() {
 			log.Printf("sic-tty: system icon %s: %v", osKinds[i].file, err)
 			continue
 		}
-		osKinds[i].svg = s
+		osKinds[i].svg, osKinds[i].src = s, b
 	}
 }
 

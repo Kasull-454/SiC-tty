@@ -10,6 +10,10 @@ package main
 // tab's terminal, bare, under a header with the tab's name and the "+".
 
 import (
+	"fmt"
+	"regexp"
+	"strings"
+
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
@@ -37,13 +41,16 @@ func (a *App) mainApp() *kirigo.App {
 	k := &kirigo.App{Title: "SiC-tty", AppID: store.Edition}
 	// The collapse button goes at the top, after the window's buttons of
 	// KWin's layout, which stay there while the sidebar is collapsed to
-	// its icons: then as wide as they are.
+	// its icons: then as wide as they are. It is the logo, the terminal's
+	// icon, as in libchiyuki's apps, and the app's menu is at the start of the page's
+	// header, the hamburger of libchiyuki's apps. The sidebar is as wide
+	// as kiriGO's.
 	k.Sidebar = kirigo.Sidebar{
-		Collapsible: true, ToggleAt: kirigo.ToggleHeader, ToggleIcon: sidebarIcon,
+		Collapsible: true, ToggleAt: kirigo.ToggleLogo,
+		LogoIcons: []string{"utilities-terminal"}, Logo: terminalIcon,
 		KeepButtons: true, Collapsed: a.state.SidebarHidden, Footer: a.drawerFooter,
-		Header: func(*ui.Context, bool) {}, // the button alone, no title
 	}
-	k.DrawerWidth = a.sidebarWidth() / kirigo.DefaultUnits.GridUnit
+	k.MenuAtStart = true
 	a.kpage = &kirigo.Page{Key: "terminal", Bare: true, Content: a.terminalView}
 	k.Pages.ReplaceAll(a.kpage)
 	k.Frame = a.mainFrame
@@ -72,7 +79,6 @@ func (a *App) mainFrame(c *ui.Context) {
 		a.updateSidebarMenu()
 	}
 	a.kCollapsed = a.state.SidebarHidden
-	k.Sidebar.CollapseLabel, k.Sidebar.ExpandLabel = locales.ToggleHideSidebar(), locales.ToggleShowSidebar()
 	k.Drawer = a.drawerActions()
 	a.refreshMenu()
 
@@ -95,38 +101,26 @@ func (a *App) mainFrame(c *ui.Context) {
 
 // drawerActions are the drawer's entries: the tabs, the SSH hosts and the
 // distroboxes, under their sections' titles.
+// drawerActions are the drawer's entries, tabs, hosts and boxes, one
+// after the other as kiriGO spaces them, each one line high as kiriGO's
+// plain entries. New tabs, hosts and boxes come from the page's "+"
+// (newTabMenu).
 func (a *App) drawerActions() []kirigo.Action {
-	acts := []kirigo.Action{{
-		Key: "h-tabs", Text: locales.SidebarTabs(), Heading: true,
-		Icon: "list-add", Subtitle: locales.ActionNewTab(), Do: a.openTabHere,
-	}}
+	var acts []kirigo.Action
 	for i, t := range a.tabs {
 		acts = append(acts, kirigo.Action{
-			Key:      "tab-" + itoa(t.id),
-			Text:     a.tabName(t),
-			Subtitle: a.tabSubtitle(t),
-			Icon:     "utilities-terminal",
-			SVG:      a.tabSVG(t),
-			Checked:  i == a.sel,
-			Do:       func() { a.selectTab(i) },
-			Menu:     func(m *ui.Menu) { a.tabMenu(m, t) },
+			Key:     "tab-" + itoa(t.id),
+			Text:    a.tabName(t),
+			Icon:    "utilities-terminal",
+			SVG:     a.tabSVG(t),
+			Checked: i == a.sel,
+			Do:      func() { a.selectTab(i) },
+			Menu:    func(m *ui.Menu) { a.tabMenu(m, t) },
 		})
 	}
-	acts = append(acts, kirigo.Action{
-		Key: "h-hosts", Text: locales.SidebarHosts(), Heading: true,
-		Icon: "list-add", Subtitle: locales.ActionAddHost(), Do: func() { a.openEditor("") },
-	})
 	for _, h := range a.state.Hosts {
-		sub := h.Address()
-		open, connected := a.hostTabs(h.ID)
-		if connected > 0 {
-			sub = locales.StatusConnected() + " · " + sub
-		}
-		if open > 0 {
-			sub += " · " + locales.BoxTabs(open)
-		}
 		acts = append(acts, kirigo.Action{
-			Key: "host-" + h.ID, Text: h.Name, Subtitle: sub,
+			Key: "host-" + h.ID, Text: h.Name,
 			SVG:  osKindByID(h.OS).icon(),
 			Do:   func() { a.openHost(h.ID) },
 			Menu: func(m *ui.Menu) { a.hostMenu(m, h) },
@@ -135,41 +129,45 @@ func (a *App) drawerActions() []kirigo.Action {
 	if !distrobox.Available() {
 		return acts
 	}
-	acts = append(acts, kirigo.Action{
-		Key: "h-boxes", Text: locales.SidebarBoxes(), Heading: true,
-		Icon: "list-add", Subtitle: locales.ActionCreateBox(), Do: a.openCreateBox,
-		Menu: func(m *ui.Menu) {
-			it := m.Item(locales.ActionRefresh())
-			menuIcon(it, "view-refresh")
-			if it.Chosen() {
-				a.refreshBoxes()
-			}
-		},
-	})
+	// The running distroboxes first, then the stopped ones, each in their
+	// order; these in one entry that opens and closes, where the settings
+	// ask.
+	var running, stopped []distrobox.Box
 	for _, b := range a.boxes {
-		acts = append(acts, kirigo.Action{
-			Key: "box-" + b.Name, Text: b.Name, Subtitle: a.boxStatus(b),
-			SVG:  boxSVG(b),
+		if b.Running() {
+			running = append(running, b)
+		} else {
+			stopped = append(stopped, b)
+		}
+	}
+	box := func(b distrobox.Box) kirigo.Action {
+		return kirigo.Action{
+			Key: "box-" + b.Name, Text: b.Name,
+			SVG:  a.boxMark(b),
 			Do:   func() { a.openBox(b.Name) },
 			Menu: func(m *ui.Menu) { a.boxMenu(m, b) },
+		}
+	}
+	for _, b := range running {
+		acts = append(acts, box(b))
+	}
+	if a.state.GroupStoppedBoxes && len(stopped) > 0 {
+		acts = append(acts, kirigo.Action{
+			Key: "stopped-boxes", Text: locales.SidebarStoppedBoxes(len(stopped)),
+			SVG: underlined("stopped", []byte(stoppedBoxSVG), a.kmain.Palette().Accent.Alpha(0.4)),
+			Do: func() {
+				a.state.StoppedBoxesOpen = !a.state.StoppedBoxesOpen
+				a.saveState()
+			},
 		})
+		if !a.state.StoppedBoxesOpen {
+			return acts
+		}
+	}
+	for _, b := range stopped {
+		acts = append(acts, box(b))
 	}
 	return acts
-}
-
-// tabSubtitle is the line under a tab's name: what went wrong, else its
-// folder, else where its SSH connection stands.
-func (a *App) tabSubtitle(t *tab) string {
-	if t.err != "" {
-		return t.err
-	}
-	if dir := tabDir(t); dir != "" {
-		return dir
-	}
-	if t.spec.Kind == store.KindSSH && t.label == "" {
-		return a.sshStatus(t)
-	}
-	return ""
 }
 
 // tabSVG is the system's logo of an SSH or distrobox tab, nil for the
@@ -196,21 +194,75 @@ func boxSVG(b distrobox.Box) *ui.SVG {
 	return boxIcon
 }
 
-// boxStatus is the line under a distrobox's name.
-func (a *App) boxStatus(b distrobox.Box) string {
-	status := locales.BoxStopped()
-	_, starting := a.boxStarting[b.Name]
-	switch {
-	case b.Running():
-		status = locales.BoxRunning()
-	case starting:
-		status = locales.BoxStarting()
+// boxMark is a distrobox's icon in the sidebar, underlined in the color of
+// its state: Plasma's highlight where it runs, and where it is stopped the
+// highlight passive, faded as Plasma fades an inactive window's. (A
+// scheme's inactive selection, Colors:Selection BackgroundAlternate, is
+// often the active one, as matugen's.)
+func (a *App) boxMark(b distrobox.Box) *ui.SVG {
+	line := a.kmain.Palette().Accent.Alpha(1)
+	if !b.Running() {
+		line = line.Alpha(0.4)
 	}
-	if n := a.boxTabs(b.Name); n > 0 {
-		status += " · " + locales.BoxTabs(n)
+	var src []byte
+	if k := osKindByID(b.OS()); k.src != nil {
+		src = k.src
 	}
-	return status
+	return underlined(b.OS(), src, line)
 }
+
+// underlinedIcons are the underlined icons made, by system, source and color.
+var underlinedIcons = map[string]*ui.SVG{}
+
+// underlined is an icon made smaller over a rounded line of color: the
+// SVG src, nil for boxIcon. id names src, for the cache.
+func underlined(id string, src []byte, line ui.Color) *ui.SVG {
+	color := fmt.Sprintf("#%02x%02x%02x", line.R, line.G, line.B)
+	key := id + " " + color
+	if svg, ok := underlinedIcons[key]; ok {
+		return svg
+	}
+	inner := `<svg x="1.5" y="0" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">` + boxShapes + `</svg>`
+	if src != nil {
+		inner = nestedSVG(string(src), 1.5, 0, 13, 13)
+	}
+	opacity := float32(line.A) / 255
+	svg, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">` + inner +
+		fmt.Sprintf(`<rect x="2" y="13.8" width="12" height="2.2" rx="1.1" fill="%s" fill-opacity="%.2f"/></svg>`, color, opacity)))
+	if err != nil {
+		svg = boxIcon
+	}
+	underlinedIcons[key] = svg
+	return svg
+}
+
+// nestedSVG is a whole SVG as an element of another, at x, y, w by h: its
+// prolog and its own size left out, its viewBox kept.
+func nestedSVG(src string, x, y, w, h float32) string {
+	if i := strings.Index(src, "<svg"); i >= 0 {
+		src = src[i:]
+	}
+	end := strings.Index(src, ">")
+	if end < 0 {
+		return ""
+	}
+	head := src[:end]
+	if !strings.Contains(head, "viewBox") {
+		// A size alone is the viewBox, as for Fedora's.
+		size := map[string]string{}
+		for _, m := range svgAttr.FindAllStringSubmatch(head, -1) {
+			size[m[1]] = m[2]
+		}
+		if size["width"] != "" && size["height"] != "" {
+			head += ` viewBox="0 0 ` + strings.TrimSuffix(size["width"], "px") + " " + strings.TrimSuffix(size["height"], "px") + `"`
+		}
+	}
+	head = svgAttr.ReplaceAllString(head, "")
+	return fmt.Sprintf(`<svg x="%g" y="%g" width="%g" height="%g"`, x, y, w, h) + head[len("<svg"):] + src[end:]
+}
+
+// svgAttr is the place and size attributes of an SVG's root.
+var svgAttr = regexp.MustCompile(`\s(width|height|x|y)="([^"]*)"`)
 
 // headButton is the side of the drawer header's buttons.
 const headButton = 30
@@ -232,7 +284,9 @@ func (a *App) headButton(c *ui.Context, key, icon string, own *ui.SVG, label str
 		if svg == nil {
 			svg = own
 		}
-		ui.Icon(c, svg).Size(16, 16).TextColor(p.Text)
+		if svg != nil {
+			ui.Icon(c, svg).Size(16, 16).TextColor(p.Text)
+		}
 	})
 	return b
 }
@@ -242,11 +296,22 @@ func (a *App) drawerFooter(c *ui.Context, collapsed bool) {
 	p := a.kmain.Palette()
 	// The settings' button sits under the entries' icons, centered on
 	// them, and alone in the middle of the collapsed sidebar.
-	row := ui.Row(c).AlignItems(ui.Center).Gap(kirigo.DefaultUnits.SmallSpacing).Height(headButton)
-	if collapsed {
-		row.Justify(ui.Center).FillWidth()
+	row := func() ui.Element {
+		r := ui.Row(c).AlignItems(ui.Center).Gap(kirigo.DefaultUnits.SmallSpacing).Height(headButton)
+		if collapsed {
+			r.Justify(ui.Center).FillWidth()
+		}
+		return r
 	}
-	row.Children(func() {
+	// The distroboxes' refresh, just above the settings.
+	if distrobox.Available() {
+		row().Children(func() {
+			if a.headButton(c, "refresh-boxes", "view-refresh", nil, locales.ActionRefresh()).Clicked() {
+				a.refreshBoxes()
+			}
+		})
+	}
+	row().Children(func() {
 		if a.headButton(c, "settings", "configure", gearIcon, locales.ActionSettings()).Clicked() {
 			a.openSettings()
 		}

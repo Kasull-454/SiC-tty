@@ -66,6 +66,10 @@ type State struct {
 	// StopBoxes stops a distrobox when its last tab closes; without it the
 	// container keeps running, as distrobox leaves it.
 	StopBoxes bool      `json:"stopBoxes,omitempty"`
+	// GroupStoppedBoxes puts the stopped distroboxes in one entry at the
+	// sidebar's end, which StoppedBoxesOpen opens.
+	GroupStoppedBoxes bool `json:"groupStoppedBoxes,omitempty"`
+	StoppedBoxesOpen  bool `json:"stoppedBoxesOpen,omitempty"`
 	Tabs      []TabSpec `json:"tabs,omitempty"`
 	Selected  int       `json:"selected,omitempty"`
 

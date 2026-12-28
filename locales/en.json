@@ -241,5 +241,8 @@
   "menuMinimize": "Minimize",
   "menuMaximize": "Maximize",
   "menuCloseWindow": "Close Window",
-  "menuCloseTab": "Close Tab"
+  "menuCloseTab": "Close Tab",
+  "setGroupStoppedBoxes": "Group stopped distroboxes",
+  "setGroupStoppedBoxesDetail": "Puts the stopped distroboxes in one entry at the end of the sidebar: a click opens and closes it.",
+  "sidebarStoppedBoxes": "{count, plural, one {# stopped distrobox} other {# stopped distroboxes}}"
 }

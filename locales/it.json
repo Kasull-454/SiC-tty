@@ -241,5 +241,8 @@
   "menuMinimize": "Riduci a icona",
   "menuMaximize": "Massimizza",
   "menuCloseWindow": "Chiudi la finestra",
-  "menuCloseTab": "Chiudi la scheda"
+  "menuCloseTab": "Chiudi la scheda",
+  "setGroupStoppedBoxes": "Raggruppa i distrobox fermi",
+  "setGroupStoppedBoxesDetail": "Mette i distrobox fermi in una voce sola, in fondo alla barra laterale: un clic la apre e la chiude.",
+  "sidebarStoppedBoxes": "{count, plural, one {# distrobox fermo} many {# distrobox fermi} other {# distrobox fermi}}"
 }

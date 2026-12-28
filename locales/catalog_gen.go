@@ -2458,3 +2458,33 @@ func MenuCloseTab() string { return In(i18n.Locale()).MenuCloseTab() }
 func (msgs Messages) MenuCloseTab() string {
 	return Catalog.Format(msgs.locale, "menuCloseTab", nil)
 }
+
+// SetGroupStoppedBoxes says "Group stopped distroboxes"
+// in the language the app shows.
+func SetGroupStoppedBoxes() string { return In(i18n.Locale()).SetGroupStoppedBoxes() }
+
+// SetGroupStoppedBoxes says "Group stopped distroboxes"
+// in the language of msgs.
+func (msgs Messages) SetGroupStoppedBoxes() string {
+	return Catalog.Format(msgs.locale, "setGroupStoppedBoxes", nil)
+}
+
+// SetGroupStoppedBoxesDetail says "Puts the stopped distroboxes in one entry at the end of the sidebar: a click opens and closes it."
+// in the language the app shows.
+func SetGroupStoppedBoxesDetail() string { return In(i18n.Locale()).SetGroupStoppedBoxesDetail() }
+
+// SetGroupStoppedBoxesDetail says "Puts the stopped distroboxes in one entry at the end of the sidebar: a click opens and closes it."
+// in the language of msgs.
+func (msgs Messages) SetGroupStoppedBoxesDetail() string {
+	return Catalog.Format(msgs.locale, "setGroupStoppedBoxesDetail", nil)
+}
+
+// SidebarStoppedBoxes says "{count, plural, one {# stopped distrobox} other {# stopped distroboxes}}"
+// in the language the app shows.
+func SidebarStoppedBoxes(count int) string { return In(i18n.Locale()).SidebarStoppedBoxes(count) }
+
+// SidebarStoppedBoxes says "{count, plural, one {# stopped distrobox} other {# stopped distroboxes}}"
+// in the language of msgs.
+func (msgs Messages) SidebarStoppedBoxes(count int) string {
+	return Catalog.Format(msgs.locale, "sidebarStoppedBoxes", map[string]any{"count": count})
+}
