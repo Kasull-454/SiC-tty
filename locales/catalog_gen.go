@@ -951,11 +951,11 @@ func (msgs Messages) SetWindowButtons() string {
 	return Catalog.Format(msgs.locale, "setWindowButtons", nil)
 }
 
-// SetWindowButtonsDetail says "S 80%, M 100%, L 125%, XL 150%"
+// SetWindowButtonsDetail says "S 80%, M 100%, L 125%, XL 150%. “Inherit” follows the choice for every libchiyuki app (chiyukiappsrc, Chiyuki Mak…"
 // in the language the app shows.
 func SetWindowButtonsDetail() string { return In(i18n.Locale()).SetWindowButtonsDetail() }
 
-// SetWindowButtonsDetail says "S 80%, M 100%, L 125%, XL 150%"
+// SetWindowButtonsDetail says "S 80%, M 100%, L 125%, XL 150%. “Inherit” follows the choice for every libchiyuki app (chiyukiappsrc, Chiyuki Mak…"
 // in the language of msgs.
 func (msgs Messages) SetWindowButtonsDetail() string {
 	return Catalog.Format(msgs.locale, "setWindowButtonsDetail", nil)
@@ -2487,4 +2487,14 @@ func SidebarStoppedBoxes(count int) string { return In(i18n.Locale()).SidebarSto
 // in the language of msgs.
 func (msgs Messages) SidebarStoppedBoxes(count int) string {
 	return Catalog.Format(msgs.locale, "sidebarStoppedBoxes", map[string]any{"count": count})
+}
+
+// PrefInherit says "Inherit"
+// in the language the app shows.
+func PrefInherit() string { return In(i18n.Locale()).PrefInherit() }
+
+// PrefInherit says "Inherit"
+// in the language of msgs.
+func (msgs Messages) PrefInherit() string {
+	return Catalog.Format(msgs.locale, "prefInherit", nil)
 }

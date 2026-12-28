@@ -91,7 +91,7 @@
   "headerOrderSidebar": "Schede, menu",
   "headerOrderMenu": "Menu, schede",
   "setWindowButtons": "Pulsanti della finestra",
-  "setWindowButtonsDetail": "S 80%, M 100%, L 125%, XL 150%",
+  "setWindowButtonsDetail": "S 80%, M 100%, L 125%, XL 150%. «Eredita» segue la scelta per tutte le app libchiyuki (chiyukiappsrc, Chiyuki MakeUp), se no quella di KDE.",
   "themesOwn": "SiC-tty",
   "themesKonsole": "Konsole",
   "themesKonsoleNone": "Nessuno schema colori di Konsole trovato in {dir}.",
@@ -244,5 +244,6 @@
   "menuCloseTab": "Chiudi la scheda",
   "setGroupStoppedBoxes": "Raggruppa i distrobox fermi",
   "setGroupStoppedBoxesDetail": "Mette i distrobox fermi in una voce sola, in fondo alla barra laterale: un clic la apre e la chiude.",
-  "sidebarStoppedBoxes": "{count, plural, one {# distrobox fermo} many {# distrobox fermi} other {# distrobox fermi}}"
+  "sidebarStoppedBoxes": "{count, plural, one {# distrobox fermo} many {# distrobox fermi} other {# distrobox fermi}}",
+  "prefInherit": "Eredita"
 }

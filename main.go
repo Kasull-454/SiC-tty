@@ -12,6 +12,8 @@ import (
 
 	"github.com/egoist/mygo"
 
+	"github.com/Kasull-454/libchiyuki/kde"
+
 	"sictty/internal/store"
 	"sictty/locales"
 )
@@ -30,6 +32,9 @@ func main() {
 	}
 	a := newApp()
 	a.load()
+	// SiC-tty's group of chiyukiappsrc ([App][sic-tty]) chooses its
+	// transparency, colors and buttons from the first window on.
+	kde.SetAppID(store.Edition)
 	mygo.Theme.SetSource(a.themeSource())
 	mygo.App.SetLocale(localeTag(a.state.Language))
 	mygo.App.WhenReady(func() {

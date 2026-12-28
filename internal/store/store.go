@@ -65,13 +65,13 @@ type State struct {
 	NoRestore bool `json:"noRestore,omitempty"`
 	// StopBoxes stops a distrobox when its last tab closes; without it the
 	// container keeps running, as distrobox leaves it.
-	StopBoxes bool      `json:"stopBoxes,omitempty"`
+	StopBoxes bool `json:"stopBoxes,omitempty"`
 	// GroupStoppedBoxes puts the stopped distroboxes in one entry at the
 	// sidebar's end, which StoppedBoxesOpen opens.
-	GroupStoppedBoxes bool `json:"groupStoppedBoxes,omitempty"`
-	StoppedBoxesOpen  bool `json:"stoppedBoxesOpen,omitempty"`
-	Tabs      []TabSpec `json:"tabs,omitempty"`
-	Selected  int       `json:"selected,omitempty"`
+	GroupStoppedBoxes bool      `json:"groupStoppedBoxes,omitempty"`
+	StoppedBoxesOpen  bool      `json:"stoppedBoxesOpen,omitempty"`
+	Tabs              []TabSpec `json:"tabs,omitempty"`
+	Selected          int       `json:"selected,omitempty"`
 
 	// Hosts are the machines the sidebar's SSH section lists.
 	Hosts []Host `json:"hosts,omitempty"`

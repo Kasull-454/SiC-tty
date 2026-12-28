@@ -14,7 +14,7 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/Kasull-454/libchiyuki/controls"
+	"github.com/Kasull-454/libchiyuki/kde"
 
 	"sictty/internal/konsole"
 	"sictty/internal/store"
@@ -376,20 +376,46 @@ func (a *App) appearancePage(c *ui.Context, pal *palette) {
 				[]string{locales.LanguageSystem(), "Italiano", "English"})
 		})
 		// The windows are as translucent as kiriGO's style makes them
-		// (chiyukiappsrc, kiriGO-cfg): no setting of SiC-tty's own.
+		// (chiyukiappsrc, Chiyuki MakeUp): no setting of SiC-tty's own.
 
+		// The window buttons' size is SiC-tty's choice in chiyukiappsrc
+		// ([App][sic-tty] Scale), as Chiyuki MakeUp writes it: "" inherits
+		// the choice for every app ([General]), else KDE's.
 		if ownControls {
 			settingRow(c, pal, locales.SetWindowButtons(), locales.SetWindowButtonsDetail(), func() {
-				if _, ok := controls.Scales[a.state.WindowButtons]; !ok {
-					a.state.WindowButtons = "m"
+				was := appPref("Scale")
+				now := was
+				segmented(c, "window-buttons", &now,
+					[]string{"", "s", "m", "l", "xl"}, []string{locales.PrefInherit(), "S", "M", "L", "XL"})
+				if now != was {
+					a.writeAppPref("Scale", now)
 				}
-				segmented(c, "window-buttons", &a.state.WindowButtons,
-					[]string{"s", "m", "l", "xl"}, []string{"S", "M", "L", "XL"})
 			})
 		}
 	})
 	a.colorsSection(c, pal)
 }
+
+// appPref is SiC-tty's own value of key in chiyukiappsrc ([App][sic-tty]),
+// "" where it inherits.
+func appPref(key string) string {
+	v, _ := kde.ReadConfig(kde.PrefsFile).Get(prefsGroup, key)
+	return strings.ToLower(strings.TrimSpace(v))
+}
+
+// writeAppPref sets key in SiC-tty's group of chiyukiappsrc, or removes it
+// for "", and says where that failed.
+func (a *App) writeAppPref(key, value string) {
+	if err := kde.WritePref(prefsGroup, key, value); err != nil {
+		a.toast = err.Error()
+	}
+	if a.win != nil {
+		a.win.Invalidate()
+	}
+}
+
+// prefsGroup is SiC-tty's group of chiyukiappsrc, as kde.Config names it.
+const prefsGroup = "App][" + store.Edition
 
 // --- Colors ---
 

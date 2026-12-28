@@ -91,7 +91,7 @@
   "headerOrderSidebar": "Tabs, Menu",
   "headerOrderMenu": "Menu, Tabs",
   "setWindowButtons": "Window Buttons",
-  "setWindowButtonsDetail": "S 80%, M 100%, L 125%, XL 150%",
+  "setWindowButtonsDetail": "S 80%, M 100%, L 125%, XL 150%. “Inherit” follows the choice for every libchiyuki app (chiyukiappsrc, Chiyuki MakeUp), else KDE's.",
   "themesOwn": "SiC-tty",
   "themesKonsole": "Konsole",
   "themesKonsoleNone": "No Konsole color schemes found in {dir}.",
@@ -244,5 +244,6 @@
   "menuCloseTab": "Close Tab",
   "setGroupStoppedBoxes": "Group stopped distroboxes",
   "setGroupStoppedBoxesDetail": "Puts the stopped distroboxes in one entry at the end of the sidebar: a click opens and closes it.",
-  "sidebarStoppedBoxes": "{count, plural, one {# stopped distrobox} other {# stopped distroboxes}}"
+  "sidebarStoppedBoxes": "{count, plural, one {# stopped distrobox} other {# stopped distroboxes}}",
+  "prefInherit": "Inherit"
 }
