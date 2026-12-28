@@ -32,7 +32,7 @@
 %global __provides_exclude_from ^%{_libdir}/%{name}/.*$
 
 Name:           sic-tty
-Version:        0.4.0
+Version:        0.4.1
 Release:        1%{?dist}
 Summary:        Terminal with side tabs, SSH and distrobox
 
@@ -127,6 +127,14 @@ go test ./...
 %{_datadir}/kio/servicemenus/sic-tty-here.desktop
 
 %changelog
+* Mon Dec 28 2026 Kasull-454 - 0.4.1-1
+- Preferenze comuni di chiyukiappsrc dalla prima finestra: kde.SetAppID
+  prima della finestra, così [App][sic-tty] sceglie trasparenza, colori e
+  pulsanti da subito; con Transparency=opaque pagina e terminale pieni
+- Grandezza dei pulsanti della finestra in [App][sic-tty] Scale, con
+  kde.WritePref e «Eredita»
+- «Chiyuki MakeUp» al posto di kiriGO-cfg nelle impostazioni
+
 * Mon Dec 28 2026 Kasull-454 - 0.4.0-1
 - libchiyuki v0.5.4: segue le impostazioni generali delle app libchiyuki;
   menu dell'app in alto a sinistra dell'intestazione
