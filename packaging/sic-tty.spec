@@ -32,7 +32,7 @@
 %global __provides_exclude_from ^%{_libdir}/%{name}/.*$
 
 Name:           sic-tty
-Version:        0.3.0
+Version:        0.4.0
 Release:        1%{?dist}
 Summary:        Terminal with side tabs, SSH and distrobox
 
@@ -127,6 +127,15 @@ go test ./...
 %{_datadir}/kio/servicemenus/sic-tty-here.desktop
 
 %changelog
+* Mon Dec 28 2026 Kasull-454 - 0.4.0-1
+- libchiyuki v0.5.4: segue le impostazioni generali delle app libchiyuki;
+  menu dell'app in alto a sinistra dell'intestazione
+- Barra laterale come in kiriGO: il logo del terminale la riduce, voci
+  standard su una riga, Aggiorna in fondo sopra le impostazioni
+- Distrobox sottolineati secondo lo stato, prima quelli in esecuzione;
+  opzione per raggrupparne i fermi in una voce
+- Menu globale tradotto; Modifica con le voci del menu del terminale
+
 * Fri Dec 25 2026 Kasull-454 - 0.3.0-1
 - Finestre di kiriGO (libchiyuki): barra laterale di schede, host SSH e
   distrobox, riducibile alle icone, nello stile di Plasma (Breeze, Darkly,
