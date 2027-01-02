@@ -6,63 +6,24 @@ import (
 
 	"github.com/Kasull-454/libchiyuki/controls"
 	"github.com/Kasull-454/libchiyuki/glass"
+	"github.com/Kasull-454/libchiyuki/kde"
 
+	"sictty/internal/store"
 	"sictty/locales"
 )
 
-// vibrancy is the window material the settings choose.
-func (a *App) vibrancy() mygo.Vibrancy {
-	if a.state.NoVibrancy {
-		return mygo.VibrancyNone
-	}
-	return mygo.VibrancySidebar
-}
+// opaque reports whether the windows are opaque, as libchiyuki's
+// transparency says (chiyukiappsrc, for SiC-tty or for all Chiyuki apps).
+func opaque() bool { return kde.Current().Transparency == kde.TransparencyOpaque }
 
-// opacity is how opaque the settings make the windows, from 0.3 to 1.
-func (a *App) opacity() float32 {
-	if a.state.Opacity <= 0 || a.state.Opacity >= 100 {
-		return 1
-	}
-	return max(float32(a.state.Opacity)/100, 0.3)
-}
-
-// translucent reports whether the windows are translucent, KWin blurring
-// behind them.
-func (a *App) translucent() bool { return a.opacity() < 1 }
-
-// windowAlpha is how opaque window g draws its background: the settings'
-// opacity, and no less than 0.9 where KWin does not blur behind it (its
-// blur effect off, or another compositor), so that the text reads, as
-// kiriGO does.
+// windowAlpha is how opaque window g draws its background: full where the
+// windows are opaque or KWin does not blur behind them, else as kiriGO's
+// style draws its pages.
 func (a *App) windowAlpha(g *glass.Window) float32 {
-	op := a.opacity()
-	switch {
-	case g == nil || op >= 1:
+	if g == nil || a.kmain == nil || opaque() || !g.Blurred() {
 		return 1
-	case !g.Blurred():
-		return max(op, 0.9)
 	}
-	return op
-}
-
-// opacityDetail says, under the opacity's setting, whether KWin blurs.
-func (a *App) opacityDetail() string {
-	if a.translucent() && a.winGlass != nil && !a.winGlass.Blurred() {
-		return locales.SetOpacityNoBlur()
-	}
-	return locales.SetOpacityDetail()
-}
-
-// applyOpacity has KWin blur behind the windows while they are
-// translucent, and draws them again.
-func (a *App) applyOpacity() {
-	on := a.translucent()
-	for _, g := range []*glass.Window{a.winGlass, a.setGlass} {
-		if g != nil {
-			g.SetBlurBehind(on)
-			g.Invalidate()
-		}
-	}
+	return a.kmain.CurrentStyle().ViewOpacity
 }
 
 // fade is gradient g at alpha a.
@@ -81,20 +42,10 @@ func fade(g ui.LinearGradient, a float32) ui.LinearGradient {
 	return g
 }
 
-// applyVibrancy puts the settings' material behind the windows.
-func (a *App) applyVibrancy() {
-	v := a.vibrancy()
-	if a.win != nil {
-		a.win.SetVibrancy(v)
-	}
-	if a.setWin != nil {
-		a.setWin.SetVibrancy(v)
-	}
-}
-
-// controlScale is the scale of the window controls the settings choose.
+// controlScale is the scale of the window controls: chiyukiappsrc's
+// Scale for SiC-tty ([App][sic-tty]), else for all Chiyuki apps.
 func (a *App) controlScale() float32 {
-	if s, ok := controls.Scales[a.state.WindowButtons]; ok {
+	if s, ok := controls.Scales[kde.Current().Prefs(store.Edition).Scale]; ok {
 		return s
 	}
 	return 1

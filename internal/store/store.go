@@ -34,9 +34,6 @@ type State struct {
 	// SidebarPinned keeps the sidebar open over the terminal, which makes
 	// room for it, rather than closing it once a tab is chosen.
 	SidebarPinned bool `json:"sidebarPinned,omitempty"`
-	// Opacity is how opaque the windows are, in percent: below 100 they
-	// are translucent, and KWin blurs behind them. 0 is 100.
-	Opacity int `json:"opacity,omitempty"`
 
 	Appearance string  `json:"appearance,omitempty"` // "system", "light" or "dark"
 	Theme      string  `json:"theme,omitempty"`      // see the app's themes: "mist", "konsole:Name", "ghostty:Name"…
@@ -44,11 +41,7 @@ type State struct {
 	FontSize   float64 `json:"fontSize,omitempty"`
 	Cursor     string  `json:"cursor,omitempty"` // "block", "bar" or "underline"
 	NoBlink    bool    `json:"noBlink,omitempty"`
-	Language   string  `json:"language,omitempty"`   // "system", "en" or "it"
-	NoVibrancy bool    `json:"noVibrancy,omitempty"` // keep the window opaque
-	// WindowButtons is the size of the window controls: "s", "m", "l" or
-	// "xl", 80%, 100%, 125% and 150% of their size; "" is "m".
-	WindowButtons string `json:"windowButtons,omitempty"`
+	Language   string  `json:"language,omitempty"` // "system", "en" or "it"
 	// CloseBehavior is what the main window's close button does: "quit"
 	// ends SiC-tty, "tray" leaves it running in the notification area.
 	CloseBehavior string `json:"closeBehavior,omitempty"`
@@ -106,9 +99,6 @@ func (s *State) fillDefaults() {
 		if h.Auth != AuthKey && h.Auth != AuthAgent {
 			h.Auth = AuthPassword
 		}
-	}
-	if s.WindowButtons == "" {
-		s.WindowButtons = "m"
 	}
 }
 

@@ -74,24 +74,19 @@ type settingsValues struct {
 	cursor            string
 	noBlink           bool
 	language          string
-	noVibrancy        bool
-	windowButtons     string
 	closeBehavior     string
 	noRestore         bool
 	stopBoxes         bool
 	groupStopped      bool
 	shell             string
 	konsoleProfile    string
-	opacity           int
 }
 
 func valuesOf(s store.State) settingsValues {
 	return settingsValues{
 		appearance: s.Appearance, theme: s.Theme, fontFamily: s.FontFamily,
 		fontSize: s.FontSize, cursor: s.Cursor, noBlink: s.NoBlink, language: s.Language,
-		noVibrancy: s.NoVibrancy, windowButtons: s.WindowButtons, closeBehavior: s.CloseBehavior,
-		noRestore: s.NoRestore, stopBoxes: s.StopBoxes, groupStopped: s.GroupStoppedBoxes, shell: s.Shell, konsoleProfile: s.KonsoleProfile,
-		opacity: s.Opacity,
+		closeBehavior: s.CloseBehavior, noRestore: s.NoRestore, stopBoxes: s.StopBoxes, groupStopped: s.GroupStoppedBoxes, shell: s.Shell, konsoleProfile: s.KonsoleProfile,
 	}
 }
 
@@ -854,12 +849,6 @@ func (a *App) applySettings() {
 	}
 	if old.appearance != now.appearance {
 		mygo.Theme.SetSource(a.themeSource())
-	}
-	if old.noVibrancy != now.noVibrancy {
-		a.applyVibrancy()
-	}
-	if old.opacity != now.opacity {
-		a.applyOpacity()
 	}
 	if old.language != now.language {
 		mygo.App.SetLocale(localeTag(now.language))

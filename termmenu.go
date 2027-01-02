@@ -2,8 +2,6 @@ package main
 
 import (
 	"os"
-	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -159,84 +157,36 @@ func commandLabel(cmd string) string {
 	return line
 }
 
-// The look of the menus MyGo draws, Plasma's.
+// The look of the menus MyGo draws, in the colors the app wears.
 
 var menuLook struct {
-	mod  time.Time
-	set  bool
-	look ui.MenuLook
+	scheme kde.Scheme
+	set    bool
+	look   ui.MenuLook
 }
 
-// updateMenuLook sets the look of the menus MyGo draws from KDE's color
-// scheme, as Plasma's menus (Breeze, Klassy) look: the window's colors,
-// the item highlighted in the selection's color, a third opaque and
-// outlined in it, rounded corners. It reads kdeglobals again only when it
-// changed, as a scheme following the wallpaper changes it. minWidth is
-// the menu's least width: MyGo builds a drawn menu, and so this, before
-// it draws it.
+// updateMenuLook sets the look of the menus MyGo draws from the color
+// scheme the app wears, as Plasma's menus (Breeze, Klassy) look: the
+// window's colors, the item highlighted in the selection's color, a third
+// opaque and outlined in it, rounded corners. The scheme is libchiyuki's
+// (kde.Current): the one chiyukiappsrc chooses for SiC-tty or for all
+// Chiyuki apps, else Plasma's; it builds the look again only when the
+// scheme changed. minWidth is the menu's least width: MyGo builds a drawn
+// menu, and so this, before it draws it.
 func updateMenuLook(minWidth float32) {
-	config := os.Getenv("XDG_CONFIG_HOME")
-	if config == "" {
-		config = filepath.Join(os.Getenv("HOME"), ".config")
-	}
-	var mod time.Time
-	if fi, err := os.Stat(filepath.Join(config, "kdeglobals")); err == nil {
-		mod = fi.ModTime()
-	}
-	if menuLook.set && mod.Equal(menuLook.mod) {
+	sc := kde.Current().Scheme
+	if menuLook.set && sc == menuLook.scheme {
 		menuLook.look.MinWidth = minWidth
 		ui.PopoverMenuLook = menuLook.look
 		return
 	}
-	menuLook.mod, menuLook.set = mod, true
-	look := ui.MenuLook{Radius: 8, ItemRadius: 5, MinWidth: minWidth, ItemHeight: 29, IconSize: 16}
-	cfg := kde.ReadConfig("kdeglobals")
-	color := func(group, key string) (ui.Color, bool) {
-		v, ok := cfg.Get(group, key)
-		if !ok {
-			return ui.Color{}, false
-		}
-		return parseKDEColor(v)
-	}
-	bg, ok1 := color("Colors:Window", "BackgroundNormal")
-	view, ok2 := color("Colors:View", "BackgroundNormal")
-	fg, ok3 := color("Colors:Window", "ForegroundNormal")
-	muted, ok4 := color("Colors:Window", "ForegroundInactive")
-	sel, ok5 := color("Colors:Selection", "BackgroundNormal")
-	if ok1 && ok2 && ok3 && ok4 && ok5 {
-		panel := bg.Mix(view, 0.45)
-		look.Background = panel
-		look.Border = bg.Mix(fg, 0.18)
-		look.Text, look.TextMuted = fg, muted
-		look.Highlight = panel.Mix(sel, 0.3)
-		look.HighlightBorder = sel
-		look.HighlightText = fg
-	}
+	menuLook.scheme, menuLook.set = sc, true
+	rgb := func(c kde.RGB) ui.Color { return ui.RGB(c.R, c.G, c.B) }
+	bg, view, fg, muted, sel := rgb(sc.Window), rgb(sc.View), rgb(sc.WindowText), rgb(sc.InactiveText), rgb(sc.Selection)
+	panel := bg.Mix(view, 0.45)
+	look := ui.MenuLook{Radius: 8, ItemRadius: 5, MinWidth: minWidth, ItemHeight: 29, IconSize: 16,
+		Background: panel, Border: bg.Mix(fg, 0.18), Text: fg, TextMuted: muted,
+		Highlight: panel.Mix(sel, 0.3), HighlightBorder: sel, HighlightText: fg}
 	menuLook.look = look
 	ui.PopoverMenuLook = look
-}
-
-// parseKDEColor reads a color of a KDE color scheme: "r,g,b" or "#rrggbb".
-func parseKDEColor(v string) (ui.Color, bool) {
-	v = strings.TrimSpace(v)
-	if strings.HasPrefix(v, "#") && (len(v) == 7 || len(v) == 9) {
-		n, err := strconv.ParseUint(v[1:7], 16, 32)
-		if err != nil {
-			return ui.Color{}, false
-		}
-		return ui.RGB(uint8(n>>16), uint8(n>>8), uint8(n)), true
-	}
-	parts := strings.Split(v, ",")
-	if len(parts) < 3 {
-		return ui.Color{}, false
-	}
-	var c [3]uint8
-	for i := range 3 {
-		n, err := strconv.Atoi(strings.TrimSpace(parts[i]))
-		if err != nil || n < 0 || n > 255 {
-			return ui.Color{}, false
-		}
-		c[i] = uint8(n)
-	}
-	return ui.RGB(c[0], c[1], c[2]), true
 }

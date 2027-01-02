@@ -18,7 +18,7 @@ func TestSaveLoadKeepsTabs(t *testing.T) {
 	if got.Selected != 1 || len(got.Tabs) != 2 || got.Tabs[1].Box != "fedora" || got.Theme != "konsole" {
 		t.Fatalf("got %+v", got)
 	}
-	if got.FontSize != 13 || got.Cursor != "block" || got.WindowButtons != "m" {
+	if got.FontSize != 13 || got.Cursor != "block" {
 		t.Fatalf("defaults missing: %+v", got)
 	}
 }

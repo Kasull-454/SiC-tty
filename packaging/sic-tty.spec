@@ -32,7 +32,7 @@
 %global __provides_exclude_from ^%{_libdir}/%{name}/.*$
 
 Name:           sic-tty
-Version:        0.4.1
+Version:        0.4.2
 Release:        1%{?dist}
 Summary:        Terminal with side tabs, SSH and distrobox
 
@@ -127,6 +127,14 @@ go test ./...
 %{_datadir}/kio/servicemenus/sic-tty-here.desktop
 
 %changelog
+* Sat Jan 02 2027 Kasull-454 - 0.4.2-1
+- libchiyuki v0.5.11
+- I menu del terminale hanno i colori dello schema che l'app usa (quello di
+  chiyukiappsrc per SiC-tty o per tutte le app Chiyuki), non più quelli di
+  kdeglobals
+- Tolte dallo stato le scelte vecchie di opacità, materiale e pulsanti: le
+  decidono le preferenze comuni
+
 * Mon Dec 28 2026 Kasull-454 - 0.4.1-1
 - Preferenze comuni di chiyukiappsrc dalla prima finestra: kde.SetAppID
   prima della finestra, così [App][sic-tty] sceglie trasparenza, colori e
