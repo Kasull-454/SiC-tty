@@ -8,13 +8,14 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/Kasull-454/libchiyuki/kde"
+	"github.com/Kasull-454/libchiyuki/kirigo"
 
 	"sictty/internal/konsole"
 	"sictty/internal/store"
@@ -34,38 +35,6 @@ var appIconImage = sync.OnceValue(func() ui.ImageSource {
 	return img
 })
 
-type settingsPage struct {
-	id    string
-	title func() string
-	icon  *ui.SVG
-}
-
-var settingsPages = []settingsPage{
-	{id: "general", title: locales.PageGeneral, icon: gearIcon},
-	{id: "appearance", title: locales.PageAppearance, icon: paintbrushIcon},
-	{id: "terminal", title: locales.PageTerminal, icon: terminalIcon},
-	{id: "about", title: locales.PageAbout, icon: infoIcon},
-}
-
-// settingsState is the settings window's: the page it shows, and where
-// each page scrolled to.
-type settingsState struct {
-	page   string
-	scroll map[string]*ui.ScrollState
-}
-
-func (s *settingsState) scrollOf(id string) *ui.ScrollState {
-	if s.scroll == nil {
-		s.scroll = map[string]*ui.ScrollState{}
-	}
-	sc := s.scroll[id]
-	if sc == nil {
-		sc = &ui.ScrollState{}
-		s.scroll[id] = sc
-	}
-	return sc
-}
-
 // settingsValues are the settings a change applies, comparable as a set.
 type settingsValues struct {
 	appearance, theme string
@@ -73,7 +42,6 @@ type settingsValues struct {
 	fontSize          float64
 	cursor            string
 	noBlink           bool
-	language          string
 	closeBehavior     string
 	noRestore         bool
 	stopBoxes         bool
@@ -85,7 +53,7 @@ type settingsValues struct {
 func valuesOf(s store.State) settingsValues {
 	return settingsValues{
 		appearance: s.Appearance, theme: s.Theme, fontFamily: s.FontFamily,
-		fontSize: s.FontSize, cursor: s.Cursor, noBlink: s.NoBlink, language: s.Language,
+		fontSize: s.FontSize, cursor: s.Cursor, noBlink: s.NoBlink,
 		closeBehavior: s.CloseBehavior, noRestore: s.NoRestore, stopBoxes: s.StopBoxes, groupStopped: s.GroupStoppedBoxes, shell: s.Shell, konsoleProfile: s.KonsoleProfile,
 	}
 }
@@ -97,9 +65,11 @@ func localeTag(language string) string {
 	return language
 }
 
+// openSettings opens kiriGO's settings window, with the choices read
+// again as the window opens.
 func (a *App) openSettings() {
-	if a.setWin != nil {
-		a.setWin.Focus()
+	if a.kmain != nil && a.kmain.SettingsOpen() {
+		a.kmain.OpenSettings("")
 		return
 	}
 	a.colorMode = "theme"
@@ -116,111 +86,9 @@ func (a *App) openSettings() {
 		a.ghosttyPick = strings.TrimPrefix(a.state.Theme, ghosttyPrefix)
 	}
 	forgetExternalThemes()
-	a.setWin = a.newSettingsWindow()
-	a.setSquare = a.setWin.IsMaximized()
-	trackSquare(a.setWin, &a.setSquare)
-	a.setWin.OnClosed(func() { a.setWin, a.setGlass, a.kset = nil, nil, nil })
-}
-
-func (a *App) settingsView(c *ui.Context) {
-	pal := paletteFor(c)
-	c.SetTheme(borderless(c, pal))
-	if a.toast != "" && a.win == nil {
-		c.Toast(a.toast)
-		a.toast = ""
+	if a.kmain != nil {
+		a.kmain.OpenSettings("")
 	}
-	shape := ui.Column(c).Fill()
-	alpha := a.windowAlpha(a.setGlass)
-	if roundsWindows() && !a.setSquare {
-		c.Root().Background(ui.Transparent)
-		shape.Radius(cardRadius).Clip().LinearGradient(fade(lookFor(c).base, alpha))
-	} else if roundsWindows() {
-		c.Root().Background(ui.Transparent).LinearGradient(fade(lookFor(c).base, alpha))
-	} else {
-		c.Root().LinearGradient(lookFor(c).base)
-	}
-	shape.Children(func() {
-		row := ui.Row(c).Fill().AlignItems(ui.Stretch).LinearGradient(lookFor(c).glow)
-		row.Children(func() {
-			top := float32(18)
-			if !ownControls {
-				top = topBar
-			}
-			ui.Column(c).Width(212).Shrink(0).Padding(top, 10, 12, 10).Gap(2).DragWindow().Children(func() {
-				ui.Text(c, locales.SettingsTitle()).FontSize(15).FontWeight(650).TextColor(pal.Text).Padding(0, 10, 10, 10)
-				for _, p := range settingsPages {
-					a.settingsNav(c, pal, p)
-				}
-				ui.Spacer(c)
-			})
-			ui.Column(c).Grow(1).MinWidth(0).Padding(cardGap, cardGap, cardGap, 0).Children(func() {
-				card := paned(ui.Column(c).Grow(1).MinHeight(0).Radius(cardRadius).Background(pal.Card), pal).Clip()
-				card.Children(func() {
-					page := a.currentSettingsPage()
-					bar := a.bar(pal, a.setWin)
-					bar.Header(c, 24, 10).Children(func() {
-						bar.Left(c)
-						ui.Text(c, page.title()).FontSize(15).FontWeight(650).TextColor(pal.Text)
-						ui.Spacer(c)
-						bar.Right(c)
-					})
-					ui.Scroll(c.Key("page-"+page.id)).Grow(1).MinHeight(0).Padding(16, 24, 28, 24).
-						TrackScroll(a.ss.scrollOf(page.id)).Children(func() {
-						ui.Column(c).Gap(22).MaxWidth(660).Children(func() {
-							switch page.id {
-							case "general":
-								a.generalPage(c, pal)
-							case "appearance":
-								a.appearancePage(c, pal)
-							case "terminal":
-								a.terminalPage(c, pal)
-							case "about":
-								a.aboutPage(c, pal)
-							}
-						})
-					})
-				})
-			})
-		})
-	})
-	a.applySettings()
-}
-
-func (a *App) currentSettingsPage() settingsPage {
-	for _, p := range settingsPages {
-		if p.id == a.ss.page {
-			return p
-		}
-	}
-	return settingsPages[0]
-}
-
-func (a *App) settingsNav(c *ui.Context, pal *palette, p settingsPage) {
-	sel := a.currentSettingsPage().id == p.id
-	item := ui.Row(c.Key("nav-"+p.id)).Height(32).Padding(0, 10).Gap(10).AlignItems(ui.Center).Radius(8).
-		Cursor(ui.CursorPointer)
-	if pal.Dark {
-		item.Border(1, ui.Transparent)
-	}
-	bg := ui.Transparent
-	switch {
-	case sel:
-		bg = pal.RowSelected
-		chosen(item, pal)
-	case item.Hovered():
-		bg = pal.RowHover
-	}
-	item.Background(item.AnimateColor("bg", bg, ui.Animation{Duration: 110 * time.Millisecond}))
-	if (item.Pressed() || item.Clicked()) && !sel {
-		a.ss.page = p.id
-	}
-	item.Children(func() {
-		ic := ui.Icon(c, p.icon).Size(15, 15).TextColor(pal.TextMuted)
-		if sel {
-			ic.TextColor(pal.Accent)
-		}
-		ui.Text(c, p.title()).FontSize(13.5).TextColor(pal.Text).SingleLine()
-	})
 }
 
 func groupTitle(c *ui.Context, pal *palette, title string) {
@@ -363,36 +231,33 @@ func (a *App) generalPage(c *ui.Context, pal *palette) {
 
 // --- Appearance ---
 
-func (a *App) appearancePage(c *ui.Context, pal *palette) {
-	settingsGroup(c, pal, "", "", func() {
-		settingRow(c, pal, locales.SetLanguage(), "", func() {
-			segmented(c, "language", &a.state.Language,
-				[]string{"system", "it", "en"},
-				[]string{locales.LanguageSystem(), "Italiano", "English"})
-		})
-		// The windows are as translucent as kiriGO's style makes them
-		// (chiyukiappsrc, Chiyuki MakeUp): no setting of SiC-tty's own.
-
-		// The window buttons' size is SiC-tty's choice in chiyukiappsrc
-		// ([App][sic-tty] Scale), as Chiyuki MakeUp writes it: "" inherits
-		// the choice for every app ([General]), else KDE's.
-		if ownControls {
-			settingRow(c, pal, locales.SetWindowButtons(), locales.SetWindowButtonsDetail(), func() {
-				was := appPref("Scale")
-				now := was
-				segmented(c, "window-buttons", &now,
-					[]string{"", "s", "m", "l", "xl"}, []string{locales.PrefInherit(), "S", "M", "L", "XL"})
-				if now != was {
-					a.writeAppPref("Scale", now)
-				}
-			})
-		}
-	})
-	a.colorsSection(c, pal)
+// appearanceRows are SiC-tty's rows in kiriGO's Aspetto, after its own
+// (style, language, window buttons, transparency, the window's colors):
+// the terminal's colors.
+func (a *App) appearanceRows(c *ui.Context, pc *kirigo.PageContext, f *kirigo.Form) {
+	settingsForm, settingsMuted = f, pc.Palette.Text.Alpha(0.65)
+	defer func() { settingsForm = nil }()
+	a.colorsSection(c, paletteFor(c))
+	a.applySettings()
 }
 
 // appPref is SiC-tty's own value of key in chiyukiappsrc ([App][sic-tty]),
 // "" where it inherits.
+// migrateLanguage moves the language SiC-tty kept in its state into
+// chiyukiappsrc ([App][sic-tty] Language), where kiriGO's Aspetto keeps it,
+// once: only where that group has none yet.
+func (a *App) migrateLanguage() {
+	l := a.state.Language
+	if l == "" || l == "system" {
+		return
+	}
+	if appPref("Language") == "" && kde.WritePref(prefsGroup, "Language", l) != nil {
+		return // kept for the next start
+	}
+	a.state.Language = ""
+	a.saveState()
+}
+
 func appPref(key string) string {
 	v, _ := kde.ReadConfig(kde.PrefsFile).Get(prefsGroup, key)
 	return strings.ToLower(strings.TrimSpace(v))
@@ -635,7 +500,7 @@ func (a *App) terminalPage(c *ui.Context, pal *palette) {
 	a.sessionSection(c, pal)
 	settingsGroup(c, pal, "", "", func() {
 		settingRow(c, pal, locales.SetFontFamily(), "", func() {
-			cb := ui.Combobox(c.Key("font-"+a.state.Language), &a.fontPick, a.fontOptions()).
+			cb := ui.Combobox(c.Key("font-"+i18n.Locale()), &a.fontPick, a.fontOptions()).
 				Width(240).Label(locales.SetFontFamily())
 			if cb.Changed() {
 				a.state.FontFamily = ""
@@ -737,7 +602,7 @@ func (a *App) sessionSection(c *ui.Context, pal *palette) {
 			}
 		}
 		settingRow(c, pal, locales.SetShell(), locales.SetShellDetail(), func() {
-			if ui.Select(c.Key("shell-"+a.state.Language), &a.shellPick, labels).Width(240).
+			if ui.Select(c.Key("shell-"+i18n.Locale()), &a.shellPick, labels).Width(240).
 				Label(locales.SetShell()).Changed() {
 				a.state.Shell = ""
 				if a.shellPick != labels[0] {
@@ -770,37 +635,13 @@ func (a *App) sessionSection(c *ui.Context, pal *palette) {
 			}
 		}
 		settingRow(c, pal, locales.SetProfile(), locales.SetProfileDetail(), func() {
-			if ui.Select(c.Key("profile-"+a.state.Language), &a.profilePick, labels).Width(240).
+			if ui.Select(c.Key("profile-"+i18n.Locale()), &a.profilePick, labels).Width(240).
 				Label(locales.SetProfile()).Changed() {
 				if i := slices.Index(labels, a.profilePick); i >= 0 {
 					a.state.KonsoleProfile = files[i]
 				}
 			}
 		})
-	})
-}
-
-// --- About ---
-
-func (a *App) aboutPage(c *ui.Context, pal *palette) {
-	ui.Column(c).Gap(10).AlignItems(ui.Center).Padding(24, 0).Children(func() {
-		ui.Image(c, appIconImage()).Size(64, 64).Label("SiC-tty")
-		ui.Text(c, "SiC-tty").FontSize(19).FontWeight(650).TextColor(pal.Text)
-		ui.Text(c, locales.AboutTagline()).FontSize(13).TextColor(pal.TextMuted)
-		ui.Text(c, mygo.App.Version()).FontSize(12).TextColor(pal.TextFaint)
-	})
-	settingsGroup(c, pal, locales.AboutCredits(), "", func() {
-		creditRow(c, pal, "sshgo", locales.AboutCreditSshgo(), "github.com/rzh0504/sshgo")
-		creditRow(c, pal, "MyGo", locales.AboutCreditMygo(), "github.com/egoist/mygo")
-		creditRow(c, pal, "Ghostty", locales.AboutCreditGhostty(), "github.com/ghostty-org/ghostty")
-		creditRow(c, pal, "distrobox", locales.AboutCreditDistrobox(), "github.com/89luca89/distrobox")
-		creditRow(c, pal, "Dashboard Icons", locales.AboutCreditIcons(), "github.com/homarr-labs/dashboard-icons")
-	})
-}
-
-func creditRow(c *ui.Context, pal *palette, name, license, repo string) {
-	settingRow(c, pal, name, license, func() {
-		ui.Link(c, repo, "https://"+repo).FontSize(12.5)
 	})
 }
 
@@ -850,17 +691,11 @@ func (a *App) applySettings() {
 	if old.appearance != now.appearance {
 		mygo.Theme.SetSource(a.themeSource())
 	}
-	if old.language != now.language {
-		mygo.App.SetLocale(localeTag(now.language))
-	}
 	if old.closeBehavior != now.closeBehavior {
 		a.applyCloseBehavior()
 	}
 	if a.win != nil {
 		a.win.Invalidate()
-	}
-	if a.setWin != nil {
-		a.setWin.Invalidate()
 	}
 }
 

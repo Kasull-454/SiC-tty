@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kasull-454/libchiyuki/kde"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
@@ -77,7 +78,7 @@ func (a *App) terminalMenu(m *ui.Menu, items terminal.MenuItems, term *terminal.
 	if fi, err := os.Stat(dir); dir == "" || err != nil || !fi.IsDir() {
 		dir = ""
 	}
-	apps := appsForFolders(menuLang(a.state.Language))
+	apps := appsForFolders(menuLang(i18n.Locale()))
 	with := m.Submenu(locales.MenuOpenWith(), func(m *ui.Menu) {
 		for _, app := range apps {
 			it := m.Item(app.name)

@@ -56,6 +56,7 @@ func (a *App) mainApp() *kirigo.App {
 	k.Frame = a.mainFrame
 	k.Overlay = func(c *ui.Context) { a.dialogs(c, paletteFor(c)) }
 	k.Menu = a.buildMenu()
+	k.Settings = a.settingsWindow()
 	a.kmain, a.kCollapsed = k, a.state.SidebarHidden
 	return k
 }
@@ -331,9 +332,9 @@ func (a *App) terminalView(c *ui.Context, pc *kirigo.PageContext) {
 	})
 }
 
-// The settings window, a kiriGO app too: the drawer lists the settings'
-// pages, and the page shows the one chosen as kiriGO's form, the rows that
-// settingsGroup and settingRow add (settingsForm).
+// The settings window is kiriGO's (settingsWindow): SiC-tty's sections are
+// kiriGO's form, the rows that settingsGroup and settingRow add
+// (settingsForm).
 
 // settingsForm is the form the settings' page is building, nil outside it;
 // settingsMuted the color of its rows' details, Plasma's text, fainter.
@@ -342,63 +343,49 @@ var (
 	settingsMuted ui.Color
 )
 
-// settingsIcons are the theme's icons of the settings' pages.
-var settingsIcons = map[string]string{
-	"general":    "preferences-system",
-	"appearance": "preferences-desktop-theme",
-	"terminal":   "utilities-terminal",
-	"about":      "help-about",
+// settingsWindow is SiC-tty's settings in kiriGO's own window: Generale,
+// then kiriGO's Aspetto (style, language, window buttons, transparency,
+// the window's colors, as chiyukiappsrc has them for SiC-tty) with the
+// terminal's colors after it, then Terminale, and Informazioni last. The
+// sidebar's foot keeps SiC-tty's own button.
+func (a *App) settingsWindow() *kirigo.Settings {
+	s := &kirigo.Settings{NoSidebarEntry: true, Width: 920, Height: 680, Appearance: a.appearanceRows}
+	a.localizeSettings(s)
+	return s
 }
 
-// newSettingsWindow makes the settings' window.
-func (a *App) newSettingsWindow() *mygo.Window {
-	k := &kirigo.App{Title: locales.SettingsTitle(), AppID: store.Edition}
-	page := &kirigo.Page{Key: "settings", Content: a.settingsContent}
-	k.Pages.ReplaceAll(page)
-	k.Frame = func(c *ui.Context) {
-		if a.toast != "" && a.win == nil {
-			c.Toast(a.toast)
-			a.toast = ""
-		}
-		cur := a.currentSettingsPage()
-		k.Title = locales.SettingsTitle()
-		page.Title = cur.title()
-		k.Drawer = k.Drawer[:0]
-		for _, p := range settingsPages {
-			k.Drawer = append(k.Drawer, kirigo.Action{
-				Key: p.id, Text: p.title(), Icon: settingsIcons[p.id], Checked: p.id == cur.id,
-				Do: func() { a.ss.page = p.id },
-			})
-		}
+// localizeSettings sets the settings' sections and About page in the
+// language shown: again when it changes.
+func (a *App) localizeSettings(s *kirigo.Settings) {
+	s.Sections = []kirigo.SettingsSection{
+		{Key: "general", Title: locales.PageGeneral(), Icon: "preferences-system", Content: a.settingsSection(a.generalPage)},
+		{Key: "terminal", Title: locales.PageTerminal(), Icon: "utilities-terminal", Content: a.settingsSection(a.terminalPage)},
 	}
-	k.Overlay = func(*ui.Context) { a.applySettings() }
-	a.kset = k
-	return k.NewWindow(mygo.WindowOptions{
-		Title:     locales.SettingsTitle(),
-		Width:     920,
-		Height:    680,
-		MinWidth:  560,
-		MinHeight: 480,
-		StateKey:  "settings",
-	})
+	s.About = kirigo.About{
+		Image:   appIconImage(),
+		Name:    "SiC-tty",
+		Tagline: locales.AboutTagline(),
+		Website: "https://github.com/Kasull-454/SiC-tty",
+		Credits: []kirigo.Credit{
+			{Name: "sshgo", What: locales.AboutCreditSshgo(), URL: "https://github.com/rzh0504/sshgo"},
+			{Name: "Ghostty", What: locales.AboutCreditGhostty(), URL: "https://github.com/ghostty-org/ghostty"},
+			{Name: "distrobox", What: locales.AboutCreditDistrobox(), URL: "https://github.com/89luca89/distrobox"},
+			{Name: "Dashboard Icons", What: locales.AboutCreditIcons(), URL: "https://github.com/homarr-labs/dashboard-icons"},
+		},
+	}
 }
 
-// settingsContent is the page of the settings chosen, as kiriGO's form.
-func (a *App) settingsContent(c *ui.Context, pc *kirigo.PageContext) {
-	pal := paletteFor(c)
-	page := a.currentSettingsPage()
-	kirigo.FormLayout(c.Key("form-"+page.id), pc, func(f *kirigo.Form) {
-		settingsForm, settingsMuted = f, pc.Palette.Text.Alpha(0.65)
-		defer func() { settingsForm = nil }()
-		switch page.id {
-		case "general":
-			a.generalPage(c, pal)
-		case "appearance":
-			a.appearancePage(c, pal)
-		case "terminal":
-			a.terminalPage(c, pal)
-		case "about":
-			a.aboutPage(c, pal)
-		}
-	})
+// settingsSection is a section of SiC-tty's own, in kiriGO's form: the rows
+// settingsGroup and settingRow add (settingsForm); what it changed applies
+// at once.
+func (a *App) settingsSection(page func(c *ui.Context, pal *palette)) func(*ui.Context, *kirigo.PageContext) {
+	return func(c *ui.Context, pc *kirigo.PageContext) {
+		pal := paletteFor(c)
+		kirigo.FormLayout(c, pc, func(f *kirigo.Form) {
+			settingsForm, settingsMuted = f, pc.Palette.Text.Alpha(0.65)
+			defer func() { settingsForm = nil }()
+			page(c, pal)
+		})
+		a.applySettings()
+	}
 }

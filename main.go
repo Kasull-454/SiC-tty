@@ -11,11 +11,11 @@ import (
 	"runtime/debug"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/i18n"
 
 	"github.com/Kasull-454/libchiyuki/kde"
 
 	"sictty/internal/store"
-	"sictty/locales"
 )
 
 func main() {
@@ -36,7 +36,12 @@ func main() {
 	// transparency, colors and buttons from the first window on.
 	kde.SetAppID(store.Edition)
 	mygo.Theme.SetSource(a.themeSource())
-	mygo.App.SetLocale(localeTag(a.state.Language))
+	a.migrateLanguage()
+	// kiriGO's choice in Aspetto, as its windows set it; a tag that is not
+	// one (a hand-edited file) is the user's languages
+	if l := appPref("Language"); l == "" || i18n.Normalize(l) != "" {
+		mygo.App.SetLocale(l)
+	}
 	mygo.App.WhenReady(func() {
 		a.win = a.newMainWindow()
 		a.winSquare = a.win.IsMaximized() || a.win.IsFullScreen()
@@ -85,9 +90,8 @@ func main() {
 		if a.tray != nil {
 			a.tray.SetMenu(a.trayMenu())
 		}
-		if a.setWin != nil {
-			a.setWin.SetTitle(locales.SettingsTitle())
-			a.setWin.Invalidate()
+		if a.kmain != nil && a.kmain.Settings != nil {
+			a.localizeSettings(a.kmain.Settings)
 		}
 	})
 	if err := mygo.App.Run(); err != nil {

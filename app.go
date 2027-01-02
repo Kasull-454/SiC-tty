@@ -93,16 +93,15 @@ type App struct {
 	hostKey   *hostKeyState
 	delHost   *deleteHostState
 
-	// winSquare and setSquare are set while the main window and the
-	// settings fill the screen or are maximized: their corners are square.
+	// winSquare is set while the main window fills the screen or is
+	// maximized: its corners are square.
 	winSquare bool
-	setSquare bool
-	// winGlass and setGlass are the main window and the settings, as glass
-	// windows (newWindow); opacityPick is the settings' slider.
-	winGlass, setGlass *glass.Window
-	// kmain is the main window's kiriGO app, and kpage its page; kset the
-	// settings'. kCollapsed is the sidebar as the last frame left it.
-	kmain, kset *kirigo.App
+	// winGlass is the main window, as a glass window (newWindow).
+	winGlass *glass.Window
+	// kmain is the main window's kiriGO app, with the settings' window
+	// (settingsWindow), and kpage its page. kCollapsed is the sidebar as
+	// the last frame left it.
+	kmain       *kirigo.App
 	kpage       *kirigo.Page
 	kCollapsed  bool
 	opacityPick float64
@@ -118,8 +117,6 @@ type App struct {
 	tray     *mygo.Tray
 	quitting bool
 
-	setWin      *mygo.Window
-	ss          settingsState
 	applied     settingsValues
 	fontPick    string
 	ghosttyPick string

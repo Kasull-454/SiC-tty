@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/transfer"
 
@@ -131,7 +132,7 @@ func (a *App) editMenu() []*mygo.MenuItem {
 
 	var with []*mygo.MenuItem
 	if dir != "" {
-		for _, app := range appsForFolders(menuLang(a.state.Language)) {
+		for _, app := range appsForFolders(menuLang(i18n.Locale())) {
 			id := app.id
 			with = append(with, &mygo.MenuItem{Label: app.name, Click: func(*mygo.MenuItem, *mygo.Window) {
 				openFolderWith(id, dir)
@@ -197,7 +198,7 @@ func (a *App) refreshMenu() {
 		}
 		b.WriteString(" " + a.menuCmds)
 	}
-	b.WriteString(" " + a.sidebarMenuLabel() + " " + localeTag(a.state.Language))
+	b.WriteString(" " + a.sidebarMenuLabel() + " " + i18n.Locale())
 	if sig := b.String(); sig != a.menuSig {
 		a.menuSig = sig
 		a.kmain.SetMenu(a.buildMenu())

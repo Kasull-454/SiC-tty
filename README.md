@@ -19,7 +19,8 @@ Nasce da [sshgo](https://github.com/rzh0504/sshgo) (MIT), da cui riprende aspett
 - **Menu globale**: in italiano o in inglese come l'app, con File, Modifica, Visualizza e Finestra. Modifica ha le voci del menu del clic destro sul terminale (Copia, Copia comando + output, Incolla, Apri cartella con, Seleziona tutto, Pulisci), per la scheda scelta. Nessuna scorciatoia è un Ctrl+lettera da solo, perché quei tasti sono del terminale.
 - **SSH**: host salvati nella barra laterale, con l'icona del loro sistema; un clic apre una scheda connessa. Client SSH integrato, ripreso da sshgo: password, chiave privata (con passphrase) o agent SSH; password e passphrase nel portachiavi di sistema; chiavi degli host fidate in `~/.config/sic-tty/known_hosts`, con richiesta di conferma per una chiave nuova o cambiata. Al primo avvio SiC-tty riprende gli host di sshgo, le loro password salvate e le chiavi fidate. Le schede SSH riaperte all'avvio si connettono quando le selezioni.
 - **Distrobox**: i container nella barra laterale, con l'icona del loro sistema sottolineata: nell'accento di Plasma se il distrobox è in esecuzione, nell'accento attenuato se è fermo. Prima quelli in esecuzione, poi quelli fermi. Un clic apre una shell nel container, nella cartella della scheda attuale. Dal "+" dell'intestazione: nuovo distrobox (nome e immagine, la creazione gira in una scheda); dal clic destro: ferma, rimuovi. In Impostazioni → Distrobox: fermare un distrobox quando si chiude la sua ultima scheda, e "Raggruppa i distrobox fermi", che li mette in una voce sola in fondo, con un container barrato, che un clic apre e chiude.
-- **Colori** (Impostazioni → Aspetto): "Segui Konsole" prende lo schema del profilo di Konsole scelto; "Tema" apre la galleria con gli 8 temi di sshgo, tutti gli schemi `.colorscheme` di Konsole trovati e gli oltre 600 temi di Ghostty con ricerca. Con un tema di Konsole o Ghostty l'aspetto chiaro/scuro segue il tema.
+- **Impostazioni**: la finestra standard di kiriGO. Generale e Terminale sono di SiC-tty; Aspetto è la sezione di kiriGO (stile, lingua, pulsanti della finestra, trasparenza, colori della finestra), che scrive le scelte per SiC-tty in `[App][sic-tty]` di `chiyukiappsrc`, con in fondo i colori del terminale; Informazioni è l'ultima.
+- **Colori del terminale** (Impostazioni → Aspetto, in fondo): "Segui Konsole" prende lo schema del profilo di Konsole scelto; "Tema" apre la galleria con gli 8 temi di sshgo, tutti gli schemi `.colorscheme` di Konsole trovati e gli oltre 600 temi di Ghostty con ricerca. Con un tema di Konsole o Ghostty l'aspetto chiaro/scuro segue il tema.
 - **Trasparenza**: la decide lo stile di kiriGO, non un'impostazione di SiC-tty. Dove lo stile è traslucido KWin sfoca dietro le finestre, con la stessa forza dell'effetto Sfocatura che usa Plasma (pacchetto `glass` di libchiyuki).
 - **Shell e profilo** (Impostazioni → Terminale): la shell delle nuove schede sul computer, scelta fra quelle di `/etc/shells` e avviata come shell di login (predefinita: `$SHELL`); il profilo di Konsole da cui vengono i colori di "Segui Konsole" e il carattere di Konsole (predefinito: quello di `konsolerc`).
 - **Carattere di Konsole**: un pulsante copia carattere e dimensione dal profilo di Konsole scelto.
@@ -63,7 +64,7 @@ go tool mygo build   # pacchetto in build/
 go test ./...
 ```
 
-Le impostazioni stanno in `~/.config/sic-tty/state.json`.
+Le impostazioni stanno in `~/.config/sic-tty/state.json`; lingua, stile, trasparenza e pulsanti della finestra in `~/.config/chiyukiappsrc`, nel gruppo `[App][sic-tty]`.
 
 ## Limiti noti
 

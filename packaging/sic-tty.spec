@@ -32,7 +32,7 @@
 %global __provides_exclude_from ^%{_libdir}/%{name}/.*$
 
 Name:           sic-tty
-Version:        0.4.2
+Version:        0.4.3
 Release:        1%{?dist}
 Summary:        Terminal with side tabs, SSH and distrobox
 
@@ -127,6 +127,14 @@ go test ./...
 %{_datadir}/kio/servicemenus/sic-tty-here.desktop
 
 %changelog
+* Sat Jan 02 2027 Kasull-454 - 0.4.3-1
+- Impostazioni nella finestra standard di kiriGO: Generale e Terminale di
+  SiC-tty, la sezione Aspetto di kiriGO (stile, lingua, pulsanti della
+  finestra, trasparenza, colori) con in fondo i colori del terminale,
+  Informazioni in fondo
+- La lingua sta in chiyukiappsrc ([App][sic-tty] Language), come la
+  sceglie l'Aspetto di kiriGO; quella di prima vi passa una volta
+
 * Sat Jan 02 2027 Kasull-454 - 0.4.2-1
 - libchiyuki v0.5.11
 - I menu del terminale hanno i colori dello schema che l'app usa (quello di
